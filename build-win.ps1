@@ -6,7 +6,7 @@ param(
   [string]$Platform = "android-36",
   [string]$Ks = "",
   [string]$PassFile = "",
-  [string]$Out = "Swype-64-V29.1.apk"
+  [string]$Out = "Swype-64-V29.2.apk"
 )
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot

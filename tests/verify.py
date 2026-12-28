@@ -1,4 +1,4 @@
-"""Run after building standalone APK. Optional argument: path to V25 for upgrade checks."""
+"""Run after building standalone APK. Optional argument: path to V29.1 for upgrade checks."""
 import os, re, sys, hashlib, subprocess, zipfile
 from pathlib import Path
 tools=Path(os.environ.get("TOOLS","../android-15")).resolve()
@@ -14,14 +14,15 @@ old=None
 if len(sys.argv)>1:
     old=sys.argv[1]
     prev=command("aapt2","dump","badging",old)
-    assert "name='tw.nine.modern'" in prev and "versionCode='1081631'" in prev
-    print("V29",certificate(old))
+    assert "name='tw.nine.modern'" in prev and "versionCode='1081632'" in prev
+    print("V29.1",certificate(old))
 common=None
 for variant,package in [("standalone","tw.nine.modern")]:
-    apk=Path("Swype-64-V29.1.apk")
+    apk=Path("Swype-64-V29.2.apk")
     cert=certificate(apk)
     props=command("aapt2","dump","badging",apk)
-    assert "name='"+package+"'" in props and "versionCode='1081632'" in props
+    assert "name='"+package+"'" in props and "versionCode='1081633'" in props
+    assert "versionName='2.9.2'" in props
     assert "targetSdkVersion:'35'" in props and "minSdkVersion:'26'" in props
     assert "provides-component:'ime'" in props and "native-code:" not in props
     xml=command("aapt2","dump","xmltree","--file","AndroidManifest.xml",apk)

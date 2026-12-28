@@ -1,7 +1,7 @@
 package tw.nine;
 
 import android.content.Context;
-import android.graphics.drawable.*;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.util.TypedValue;
 import android.view.*;
 import android.widget.*;
@@ -76,7 +76,15 @@ final class NineBoard extends ViewGroup implements Tap.Board {
     case 6998:label(key,"切換",18,false);break;
     case 6999:icon(key,"sym_keyboard_speech_mic_jade","語音輸入");break;
     case 0xfed:label(key,"?123",16,false);key.setContentDescription("數字鍵盤");break;
-    case 0xb7b:icon(key,"cjk_chinese_toggletochinese_jade","切換英文");break;
+    case 0xb7b:
+     icon(key,"cjk_chinese_toggletochinese_jade","切換英文");
+     key.setAccessibilityDelegate(new View.AccessibilityDelegate(){
+      @Override public void onInitializeAccessibilityNodeInfo(View host,AccessibilityNodeInfo info){
+       super.onInitializeAccessibilityNodeInfo(host,info);
+       if(Local.choosingTone())info.setContentDescription("下一個聲調");
+      }
+     });
+     break;
     case 32:icon(key,"sym_keyboard_space_all_jade","空白");break;
     case 10:icon(key,"sym_keyboard_return_jade","換行");break;
     default:label(key,ZhuyinEngine.GROUPS[code-48],14,true);

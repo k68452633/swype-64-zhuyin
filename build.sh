@@ -37,7 +37,7 @@ with zipfile.ZipFile(apk) as z,zipfile.ZipFile(tmp,'w') as dest:
 tmp.replace(apk)
 PYICON
 "$TOOLS/zipalign" -f 4 "$out/app.apk" "$out/aligned.apk"
-apk="Swype-64-V29.1.apk"
+apk="Swype-64-V29.2.apk"
 "$TOOLS/apksigner" sign --ks "$KS" --ks-pass "file:$PASSFILE" --out "$apk" "$out/aligned.apk"
 "$TOOLS/apksigner" verify --verbose --print-certs "$apk" |grep -E 'Verified using v[23] scheme|certificate SHA-256'
 "$TOOLS/zipalign" -c 4 "$apk"

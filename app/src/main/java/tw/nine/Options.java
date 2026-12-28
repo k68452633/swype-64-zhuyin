@@ -59,6 +59,48 @@ public final class Options extends Activity {
    }
   }
  }
+ private void tonePicker(){
+  title("聲調符號大小");
+  TextView size=label("",16,ink(),false);
+  LinearLayout samples=new LinearLayout(this);
+  body.addView(samples,-1,dp(54));
+  TextView[] preview=new TextView[ZhuyinEngine.TONES.length()];
+  for(int i=0;i<preview.length;i++){
+   TextView mark=new TextView(this);
+   mark.setText(ZhuyinEngine.TONES.substring(i,i+1));
+   mark.setGravity(android.view.Gravity.CENTER);
+   mark.setTextColor(green());
+   mark.setIncludeFontPadding(false);
+   mark.setMaxLines(1);
+   samples.addView(mark,new LinearLayout.LayoutParams(0,-1,1));
+   preview[i]=mark;
+  }
+  SeekBar bar=new SeekBar(this);
+  bar.setContentDescription("聲調符號大小（dp）");
+  bar.setMin(Pulse.TONE_MIN);
+  bar.setMax(Pulse.TONE_MAX);
+  bar.setProgress(Pulse.toneDp);
+  SeekBar.OnSeekBarChangeListener listener=new SeekBar.OnSeekBarChangeListener(){
+   public void onStartTrackingTouch(SeekBar v){}
+   public void onStopTrackingTouch(SeekBar v){}
+   public void onProgressChanged(SeekBar v,int n,boolean user){
+    size.setText(n+" dp");
+    for(TextView mark:preview)mark.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP,n);
+    if(n!=Pulse.toneDp){
+     Pulse.toneDp=n;
+     prefs.edit().putInt("toneDp",n).apply();
+    }
+   }
+  };
+  bar.setOnSeekBarChangeListener(listener);
+  listener.onProgressChanged(bar,bar.getProgress(),false);
+  body.addView(bar,-1,dp(46));
+  LinearLayout row=new LinearLayout(this);body.addView(row,-1,-2);
+  button(row,"−1 dp",()->bar.incrementProgressBy(-1));
+  button(row,"預設 "+Pulse.TONE_DEFAULT,()->bar.setProgress(Pulse.TONE_DEFAULT));
+  button(row,"＋1 dp",()->bar.incrementProgressBy(1));
+  note("調整後自動儲存。選聲調時，按「中En」可依序切換一聲、二聲、三聲、四聲和輕聲。");
+ }
  private void toggle(String text,String key,boolean on){
   Switch s=new Switch(this);s.setText(text);s.setTextSize(16);s.setTextColor(ink());
   s.setMinHeight(dp(46));s.setChecked(on);
@@ -108,6 +150,7 @@ public final class Options extends Activity {
   title("外觀配色");
   themePicker();
   note("預設淺色沿用原版灰白配色；選深色或跟隨系統後，下次開啟鍵盤立即套用。");
+  tonePicker();
   title("手感與高度");
   slider(3,Pulse.level,new String[]{"關閉","輕","中","強"});
   note("調整即可試震。若沒有反應，請確認系統已開啟觸控震動。");

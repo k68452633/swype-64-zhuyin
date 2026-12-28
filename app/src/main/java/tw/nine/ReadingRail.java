@@ -11,6 +11,17 @@ public final class ReadingRail extends ScrollView {
     View punctuation;
     int previous;
     boolean replaced;
+    private View reveal;
+    @Override protected void onLayout(boolean changed,int l,int t,int r,int b){
+        super.onLayout(changed,l,t,r,b);
+        if(reveal!=null){
+            // Keep the active tone visible on short keyboards and at large sizes.
+            int top=reveal.getTop(),bottom=reveal.getBottom();
+            if(top<getScrollY())scrollTo(0,top);
+            else if(bottom>getScrollY()+getHeight())scrollTo(0,bottom-getHeight());
+            reveal=null;
+        }
+    }
     public ReadingRail(Context c,AttributeSet a){
         super(c,a);
         setFillViewport(true);
@@ -42,7 +53,7 @@ public final class ReadingRail extends ScrollView {
         if(replaced&&punctuation!=null)punctuation.setVisibility(previous);
         replaced=false;
         setVisibility(GONE);
-        column.removeAllViews();
+        reveal=null;column.removeAllViews();
     }
     private void item(String title,String describe,boolean selected,boolean tone,Runnable action){
         TextView t=new TextView(getContext());
@@ -54,15 +65,16 @@ public final class ReadingRail extends ScrollView {
         Context c=getContext();
         t.setTextColor(selected?0xffffffff:Theme.railItemInk(c));
         t.setSelected(selected);
-        t.setAutoSizeTextTypeUniformWithConfiguration(8,tone?22:12,1,TypedValue.COMPLEX_UNIT_DIP);
+        t.setAutoSizeTextTypeUniformWithConfiguration(8,tone?Pulse.toneDp:12,1,TypedValue.COMPLEX_UNIT_DIP);
         StateListDrawable bg=new StateListDrawable();
         bg.addState(new int[]{android.R.attr.state_pressed},new ColorDrawable(Theme.railPressedBg(c)));
         bg.addState(new int[]{},new ColorDrawable(selected?Theme.railSelectedBg(c):Theme.railItemBg(c)));
         t.setBackground(bg);
         t.setOnClickListener(v->action.run());
-        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,Local.dp(getContext(),tone?31:47),1f);
+        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,Local.dp(getContext(),tone?Math.max(31,Math.round(Pulse.toneDp*1.3f)):47),1f);
         p.bottomMargin=1;
         column.addView(t,p);
+        if(selected)reveal=t;
     }
     void render(){
         if(punctuation==null)return;
@@ -70,7 +82,7 @@ public final class ReadingRail extends ScrollView {
         if(!Local.enabled||Local.alpha||s.isEmpty()){restore();return;}
         if(!replaced)previous=punctuation.getVisibility();
         replaced=true;punctuation.setVisibility(GONE);
-        setVisibility(VISIBLE);column.removeAllViews();scrollTo(0,0);
+        setVisibility(VISIBLE);reveal=null;column.removeAllViews();scrollTo(0,0);
         if(!Local.readings.isEmpty()){
             for(String sound:Local.readings){
                 item(sound,"選讀音 "+sound,false,false,()->{
@@ -85,7 +97,7 @@ public final class ReadingRail extends ScrollView {
             column.addView(divider,-1,Local.dp(getContext(),1));
         }
         {
-            int b=Reading.end(s,Reading.start(s));
+            int b=Local.toneIndex();
             String[] names={"一聲","二聲","三聲","四聲","輕聲"};
             for(int i=0;i<5;i++){
                 char mark=ZhuyinEngine.TONES.charAt(i);

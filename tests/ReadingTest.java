@@ -8,6 +8,15 @@ public class ReadingTest {
  static void pick(String s){check(Local.readings.contains(s));Local.chooseReading(s);check(Reading.locked(Local.input).equals(s));}
  public static void main(String[] args)throws Exception{
   Local.engine=new ZhuyinEngine(new InputStreamReader(new FileInputStream("app/src/main/assets/lexicon.tsv"),"UTF-8"));
+  Local.enabled=true;
+  type("29826");pick("ㄧㄥ");
+  Local.nextTone();check(Local.input.equals("ㄧㄥˉ826"));
+  Local.nextTone();check(Local.input.equals("ㄧㄥˊ826")&&has("迎新"));
+  pick("ㄒㄧㄣ");Local.nextTone();check(Local.input.equals("ㄧㄥˊㄒㄧㄣˉ")&&has("迎新"));
+  Local.finish();Local.nextTone();check(Local.input.isEmpty());
+  type("71");Local.nextTone();check(Local.input.equals("71ˉ"));
+  Local.delete();Local.nextTone();check(Local.input.equals("71ˉ"));
+  Local.enabled=false;
   type("29826");
   check(Local.readings.containsAll(Arrays.asList("ㄧㄥ","ㄍㄥ","ㄧㄤ","ㄍㄤ")));
   check(has("更新")&&has("迎新"));pick("ㄍㄥ");check(has("更新")&&!has("迎新"));

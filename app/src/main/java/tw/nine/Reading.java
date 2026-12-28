@@ -33,10 +33,12 @@ final class Reading {
         if(!marked&&s.length()>=ZhuyinEngine.MAX_INPUT)return s;
         return s.substring(0,a)+syllable+(marked?"":String.valueOf(ANY))+s.substring(b);
     }
-    static String tone(String s,char tone){
+    static int toneIndex(String s){
+        return end(s,start(s));
+    }
+    static String tone(String s,int b,char tone){
         if(s.isEmpty()||ZhuyinEngine.TONES.indexOf(tone)<0)return s;
-        int b=s.indexOf(ANY);
-        if(b<0)b=boundary(s.charAt(s.length()-1))?s.length()-1:s.length();
+        if(b<0||b>s.length()||(b<s.length()&&!boundary(s.charAt(b))))return s;
         if(b==s.length()&&b>=ZhuyinEngine.MAX_INPUT)return s;
         return s.substring(0,b)+tone+(b<s.length()?s.substring(b+1):"");
     }

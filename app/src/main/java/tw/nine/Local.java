@@ -35,13 +35,29 @@ public final class Local {
  static void chooseReading(String syllable){Correction.clear(false);
   String next=Reading.choose(input,syllable);if(next.equals(input)&&atLimit())full();input=next;update();
  }
- static void setTone(char tone){Correction.clear(false);
-  String next=Reading.tone(input,tone);if(next.equals(input)&&atLimit())full();input=next;update();
+ // Repeated taps must stay on the selected syllable even with unconsumed keys after it.
+ private static int activeTone=-1;
+ static int toneIndex(){return activeTone>=0?activeTone:Reading.toneIndex(input);}
+ static boolean choosingTone(){return enabled&&!alpha&&mode==PanelMode.ZHUYIN&&!input.isEmpty();}
+ static void nextTone(){
+  if(!choosingTone())return;
+  int b=toneIndex();
+  String tones=ZhuyinEngine.TONES;
+  int current=b<input.length()?tones.indexOf(input.charAt(b)):-1;
+  setTone(tones.charAt((current+1)%tones.length()));
+ }
+ static void setTone(char tone){
+  int b=toneIndex();
+  String next=Reading.tone(input,b,tone);
+  if(next.equals(input)){if(b==input.length()&&atLimit())full();return;}
+  Correction.clear(false);
+  input=next;
+  update(b);
  }
  static void unlock(){Correction.clear(false);input=Reading.unlock(input);update();}
  static LinearLayout panel;
  static PanelMode mode=PanelMode.ZHUYIN;
- public static void finish(){Correction.clear(false);Suggestions.clear(false);QuickAdd.clear(false);Tap.clear();preview.finish();dismiss();input="";choices=Collections.emptyList();readings=Collections.emptyList();refreshRails();}
+ public static void finish(){Correction.clear(false);Suggestions.clear(false);QuickAdd.clear(false);Tap.clear();preview.finish();dismiss();activeTone=-1;input="";choices=Collections.emptyList();readings=Collections.emptyList();refreshRails();}
  static void dismiss(){
   Suggestions.clear(false);KeyPreview.hide();Marks.close();CandidateMenu.close();CandidatePanel.close();RepeatDelete.cancelAll();
   LinearLayout previous=panel;panel=null;
@@ -85,7 +101,9 @@ public final class Local {
    }catch(Exception err){new android.os.Handler(app.getMainLooper()).post(()->{loading=false;if(enabled)Bar.toast("離線詞庫載入失敗");});}
   },"NineLexicon").start();
  }
- static void update(){
+ static void update(){update(-1);}
+ private static void update(int tone){
+  activeTone=tone;
   Marks.close();CandidateMenu.close();CandidatePanel.close();
   if(engine!=null&&Bar.ime!=null){
    try{
@@ -206,7 +224,11 @@ public final class Local {
    case 10:enter();break;
    case 32:if(input.isEmpty())commit(" ");else flush(true);break;
    case 6998:case 0xaa37:QuickAdd.clear(true);Bar.picker();break;
-   case 0xb7b:case 0xb7d:case 0xfee:if(flush())open((View)Bar.view,false,false);break;
+   case 0xb7b:
+    if(choosingTone())nextTone();
+    else open(Bar.view,false,false);
+    break;
+   case 0xb7d:case 0xfee:if(flush())open((View)Bar.view,false,false);break;
    case 0xfed:if(flush())open((View)Bar.view,true,false);break;
    case 0xfe4:open((View)Bar.view,false,true);break;
    default:

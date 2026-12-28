@@ -36,12 +36,12 @@ public final class Status extends Activity {
   EditText editor=new EditText(this);editor.setSaveEnabled(false);editor.setHint("3　點這裡試打「你好」");
   editor.setMinLines(2);editor.setMaxLines(4);editor.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);
   body.addView(editor,-1,-2);
-  button("設定　·　詞典、學習紀錄與震動",()->startActivity(new Intent(this,Options.class)));
+  button("設定　·　聲調大小、詞典與學習紀錄",()->startActivity(new Intent(this,Options.class)));
   text("選錯字時，點選字列左邊的彎箭頭，可回到上一次的注音與聲調。一般退格仍會刪字。",16,0xff15554b);
   text("可在設定中分別匯出個人詞典與學習紀錄。",15,0xff15554b);
-  text("按九鍵位置 7、2、8、8 試打「你好」。左欄可上下滑動選讀音、聲調或標點。長按注音滑選單一符號，左右滑動鍵盤移動游標。",15,0xff3e5355);
+  text("按九鍵位置 7、2、8、8 試打「你好」。左欄可上下滑動選讀音、聲調或標點。選聲調時，每按一次「中En」就換到下一個聲調。長按注音滑選單一符號，左右滑動鍵盤移動游標。",15,0xff3e5355);
   text("點 EN 輸入英文，?123 開啟符號。點 ➕ 將選取的詞或整串英數符加入個人詞典。請勿儲存密碼。",15,0xff3e5355);
-  text("V29.1　·　個人修改版",14,0xff526264);
+  text("V29.2　·　個人修改版",14,0xff526264);
   text("組字與拼字在本機完成。麥克風交由手機已安裝的語音服務處理。",14,0xff526264);
  }
  @Override protected void onResume(){

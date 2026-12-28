@@ -20,13 +20,17 @@ composition, tones, candidate replacement, partial commits, deletion, field flag
 15 OK: 4 columns, 5 rows in portrait, long words, right close rail, 6918 preview positions, both cases, both symbol pages, controls and protected fields
 14 OK: ㄉㄥ_ㄉㄥ_ㄉㄜ -> 棒 + 棒 + 的 -> 棒棒的 ➕ -> TSV -> 棒棒的 first after reload. Filters, explicit choice, expiry, dismiss, duplicates and history OK
 Geometry OK: 35 viewports, 2800 cell corners, clipping, height limits.
+V25 limit: warn at 6 left / 35 / 36 / 37 ignored+notice / tail tone / backspace / partial choose OK
+V28 marks: move top/up/down/bottom / encode+merge / dedupe+fallback OK
 03 default 蘭 / after 吃 飯
 21 OK: context-specific ranking, tone filtering, learning rollback at capacity, backup restore, malformed, oversized and single-byte changes.
 Numeric layout: 4 rows, 10 digits plus * and # aligned, return key and all actions OK. Voice locale ranking, stale token and password guards OK.
 72ˇ88ˇ matched 你好
 10 key groups and dictionary reload OK
-Selected phrase fixtures: 116 V22 first 60, V23 first 112 / top three 114
-Developer JVM, warm decoder only. 2601 key prefixes, median 87 us, p95 401 us.
+Selected phrase fixtures: 116 V22 first 60, V23 first 113 / top three 114
+Developer JVM, warm decoder only. 2601 key prefixes, median 104 us, p95 673 us.
+V27 pin+forget: reading pin / 4th tone isolation / personal priority / .n9learn round-trip / unpin / targeted forget OK
+V26 quality: 你知道嗎 #1 / 好多人 #2 / 再一次 #4 (資金 #1) / holdout top1=13/30 top3=17/30 / Theme light+dark+system OK
 153 / 短 rank on fresh history: 4 -> 2 -> 1 after choosing ㄉㄨㄢˇ twice. ㄉㄨㄢˋ excludes 短. All five tones share a key, and different digit sequences are separate.
 Reading filter / all five tones / reselect / backspace / multi-syllable / personal dictionary OK
 1392 distinct single-syllable readings in packaged lexicon OK

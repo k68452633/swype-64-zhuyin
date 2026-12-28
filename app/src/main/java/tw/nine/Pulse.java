@@ -8,10 +8,13 @@ import android.view.*;
 final class Pulse {
  static final String PREF="nine-display";
  static final int[] MS={0,9,16,24}, POWER={0,55,118,202};
+ static final int TONE_MIN=16, TONE_DEFAULT=26, TONE_MAX=36;
+ static int toneDp=TONE_DEFAULT;
  static int level, theme;
  static boolean smart=true, undo=true;
  static void load(Context c){
   SharedPreferences p=c.getSharedPreferences(PREF,0);
+  toneDp=Math.max(TONE_MIN,Math.min(TONE_MAX,p.getInt("toneDp",TONE_DEFAULT)));
   level=Math.max(0,Math.min(3,p.getInt("vibe",0)));
   theme=Math.max(0,Math.min(2,p.getInt("theme",0)));
   smart=p.getBoolean("context",true);undo=p.getBoolean("undo",true);

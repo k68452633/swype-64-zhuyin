@@ -59,6 +59,22 @@ public class AndroidBoardTest{
   panel.layout(0,0,1080,panel.getMeasuredHeight());
   save(panel,"settings");
   assertTrue(Pulse.smart&&Pulse.undo&&Pulse.level==0);
+  assertEquals(26,Pulse.toneDp);
+  SeekBar size=null;
+  for(int j=0;j<panel.getChildCount();j++){
+   View v=panel.getChildAt(j);
+   if(v instanceof SeekBar&&"聲調符號大小（dp）".equals(v.getContentDescription()))size=(SeekBar)v;
+  }
+  assertNotNull(size);
+  assertEquals(16,size.getMin());assertEquals(36,size.getMax());
+  size.setProgress(36);
+  Pulse.toneDp=0;Pulse.load(options);assertEquals(36,Pulse.toneDp);
+  LinearLayout steps=(LinearLayout)panel.getChildAt(panel.indexOfChild(size)+1);
+  steps.getChildAt(0).performClick();assertEquals(35,Pulse.toneDp);
+  steps.getChildAt(2).performClick();assertEquals(36,Pulse.toneDp);
+  size.setProgress(16);assertEquals(16,Pulse.toneDp);
+  steps.getChildAt(1).performClick();Pulse.load(options);assertEquals(26,Pulse.toneDp);
+  System.out.println("V29.2: tone size range, step buttons, reset and persistence OK");
   options.getSharedPreferences(Pulse.PREF,0).edit().putInt("vibe",2).apply();
   Pulse.load(options);assertEquals(2,Pulse.level);
   Pulse.play(panel,2);
@@ -117,6 +133,8 @@ public class AndroidBoardTest{
   assertEquals("設定",Bar.current.getChildAt(3).getContentDescription());
   assertEquals("收起",Bar.current.getChildAt(4).getContentDescription());
   assertTrue(Bar.current.getChildAt(0).getWidth()>0);
+  View toggle=board.getChildAt(14); // Side rail, 12 upper keys, ?123, 中En
+  assertEquals("切換英文",toggle.createAccessibilityNodeInfo().getContentDescription());
   save(root,"zh");
   for(int index:new int[]{0,3,4}){
    ImageButton b=(ImageButton)Bar.current.getChildAt(index);
@@ -220,18 +238,27 @@ public class AndroidBoardTest{
   for(int j=0;j<rail.column.getChildCount();j++){
     View row=rail.column.getChildAt(j);
     if(row instanceof TextView)assertTrue(((TextView)row).getTextSize()<=Local.dp(host,
-        ZhuyinEngine.TONES.contains(((TextView)row).getText())?19:12));
+        ZhuyinEngine.TONES.contains(((TextView)row).getText())?Pulse.toneDp:12));
   }
   Local.chooseReading("ㄇㄚ");
   shadowOf(Looper.getMainLooper()).idle();
   save(root,"tones");
+  assertEquals("下一個聲調",toggle.createAccessibilityNodeInfo().getContentDescription());
+  for(char mark:"ˉˊˇˋ˙ˉ".toCharArray()){
+    tap(board,280,h*7/8);layout(root);
+    assertEquals(PanelMode.ZHUYIN,Local.mode);
+    assertEquals("ㄇㄚ"+mark,Local.input);
+    assertEquals(Local.input,editor.getText().toString());
+    assertTrue(rail.column.getChildAt(ZhuyinEngine.TONES.indexOf(mark)).isSelected());
+    assertFalse(Local.choices.isEmpty());
+  }
   assertEquals(5,rail.column.getChildCount());
   assertEquals(Geometry.y(h,3),rail.getHeight());
   for(int i=0;i<5;i++){
     layout(root);
     TextView tone=(TextView)rail.column.getChildAt(i);
     assertEquals(ZhuyinEngine.TONES.substring(i,i+1),tone.getText().toString());
-    assertEquals(Local.dp(host,19),tone.getTextSize(),0.1);
+    assertEquals(Local.dp(host,26),tone.getTextSize(),0.1);
     assertEquals(1,tone.getLineCount());
     assertTrue(tone.getLayout().getHeight()<=tone.getHeight());
     assertTrue(tone.getLayout().getLineWidth(0)<=tone.getWidth()-tone.getPaddingLeft()-tone.getPaddingRight());
@@ -243,6 +270,23 @@ public class AndroidBoardTest{
     if(i==2)save(root,"third");
   }
   System.out.println("Five tone taps, single line and no overflow OK");
+  Local.setTone('ˇ');tap(board,280,h*7/8);assertEquals("ㄇㄚˋ",Local.input);
+  for(int dp:new int[]{16,22,36}){
+    Pulse.toneDp=dp;
+    for(int j=0;j<5;j++){
+      tap(board,280,h*7/8);layout(root);
+      int idx=ZhuyinEngine.TONES.indexOf(Local.input.charAt(2));
+      TextView selected=(TextView)rail.column.getChildAt(idx);
+      assertTrue(selected.isSelected());
+      assertEquals(Local.dp(host,dp),selected.getTextSize(),0.1);
+      assertTrue(selected.getLayout().getHeight()<=selected.getHeight());
+      assertTrue(selected.getLayout().getLineWidth(0)<=selected.getWidth()-selected.getPaddingLeft()-selected.getPaddingRight());
+      assertTrue(selected.getTop()>=rail.getScrollY());
+      assertTrue(selected.getBottom()<=rail.getScrollY()+rail.getHeight());
+    }
+  }
+  Pulse.load(host);
+  System.out.println("V29.2: 中En cycle, manual continuation, selected tone visible at 16/22/26/36 dp OK");
   s.onFinishInputView(true);
   s.info.inputType=InputType.TYPE_CLASS_NUMBER;
   s.onStartInputView(s.info,false);assertEquals(PanelMode.DIGITS,Local.mode);

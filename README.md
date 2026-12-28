@@ -1,6 +1,13 @@
-# Swype 64位元版 V29.1 · 2.9.1
+# Swype 64位元版 V29.2 · 2.9.2
 
-版本代碼 1081632。維持 tw.nine.modern 獨立套件，與 V29 使用相同簽章。安裝 Swype-64-V29.1.apk 即可更新，請勿先解除安裝。
+版本代碼 1081633。套件名稱 `tw.nine.modern`，簽章沿用 V29.1。直接安裝 `Swype-64-V29.2.apk` 即可更新，請勿先解除安裝。
+
+## V29.2 聲調大小與快速切換
+
+- **設定 → 聲調符號大小** 可在 16～36 dp 之間調整，預設從 22 dp 提高至 26 dp。可拖曳滑桿、每次增減 1 dp 或恢復預設。五個聲調會即時預覽，設定自動儲存，下次開啟鍵盤即可使用。
+- 九鍵注音組字時，按一下底排的 **中En** 就換到下一個聲調。未選聲調時從一聲開始，依序為 ˉ → ˊ → ˇ → ˋ → ˙ → ˉ。也可以先手動點選三聲，再按一下切到四聲。可連按調整同一個音節，不會自動送出文字。沒有組字時仍切換英文。
+- 選到的聲調會反白並自動捲入畫面。可上下滑動左欄查看其他讀音及聲調。字級較大或鍵盤較矮時，可能需要捲動才能看完五聲。欄寬不足時字形會自動縮小。
+- 試打方式為按九鍵位置 7、1，點選左側「ㄇㄚ」，再按「中En」觀察「媽、麻、馬、罵、嗎」的候選變化。
 
 ## V29.1 / V29 調整：九鍵數字快速切換符號鍵盤
 
@@ -67,7 +74,7 @@ reports/comparison.tsv 各欄依序是目標詞、按鍵、V22 首選、V23 首�
 
 ## 離線詞組統計
 
-app/src/main/assets/phrases23.bin 包含 142,134 筆 2 至 6 個字的雜湊及分數。來源與 V16 相同，使用 Tatoeba 中文語料的署名資料及內建常用搭配。授權與署名見 app/src/main/assets/Tatoeba-credits.txt 和 data/model16/SOURCES.md。模型只用於本機，不下載、不上傳打字內容。已包入建置檔，通常不用重新產生。若要重建，請按 data/model16/SOURCES.md 備妥相同 SHA-256 的 full.bz2 和 opencc-python-reimplemented 0.1.7。從 Nine24 根目錄執行以下指令。
+app/src/main/assets/phrases23.bin 包含 142,134 筆 2 至 6 個字的雜湊及分數。來源與 V16 相同，使用 Tatoeba 中文語料的署名資料及內建常用搭配。授權與署名見 app/src/main/assets/Tatoeba-credits.txt 和 data/model16/SOURCES.md。模型只用於本機，不下載、不上傳打字內容。已包入建置檔，通常不用重新產生。若要重建，請按 data/model16/SOURCES.md 備妥相同 SHA-256 的 full.bz2 和 opencc-python-reimplemented 0.1.7。從專案根目錄執行以下指令。
 
 ```bash
 mkdir -p build
@@ -94,7 +101,7 @@ reports 下有 JVM 邏輯與手勢測試、Android 13／15 Robolectric 測試紀
 
 ## 建置
 
-在解壓縮後的 Nine24 目錄使用 Linux、Bash、JDK 21、Android SDK platform 35、build-tools 35.0.0、ECJ 3.38.0、Python 3 和 zip。提供自己的簽署金鑰與密碼文字檔。原簽署金鑰不包含在此壓縮檔中，其他簽章不能覆蓋已發布的版本。無需 V20 APK、apktool 或 NDK。
+在專案根目錄使用 Linux、Bash、JDK 21、Android SDK platform 35、build-tools 35.0.0、ECJ 3.38.0、Python 3 和 zip。提供自己的簽署金鑰與密碼文字檔。原簽署金鑰不包含在此壓縮檔中，其他簽章不能覆蓋已發布的版本。無需 V20 APK、apktool 或 NDK。
 
 ```bash
 export TOOLS="$ANDROID_HOME/build-tools/35.0.0"
@@ -106,7 +113,7 @@ bash build.sh standalone
 python3 tests/verify.py
 ```
 
-若要核對簽章與圖示，可執行 python3 tests/verify.py ../Swype-64-V23.apk ../com.nuance.swype.oppo_exported.apk。兩個基準 APK 都不需要打包進新版。
+若要核對簽章與圖示，可執行 python3 tests/verify.py ../Swype-64-V29.1.apk ../com.nuance.swype.oppo_exported.apk。兩個基準 APK 都不需要打包進新版。
 
 ## 重跑測試
 
