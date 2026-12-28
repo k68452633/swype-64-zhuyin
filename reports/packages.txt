@@ -1,0 +1,4 @@
+V23 bf8c41458c613822683b959508238eb2a79bd353daf691a413144a3817a2cc8e
+Launcher + labels and all 5 icon densities OK
+Swype-64-V24.apk tw.nine.modern no ELF / no .so / one DEX / IME / VIBRATE only / API 26..target 35 / assets / signing / alignment OK
+SHA256 1158246bc38f3e7b2e441f10dee71bc833190027598c3fb3dcc1bf760789f078 cert bf8c41458c613822683b959508238eb2a79bd353daf691a413144a3817a2cc8e

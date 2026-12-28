@@ -1,0 +1,19 @@
+# Build outputs & binaries
+build/
+*.apk
+*.idsig
+*.zip
+
+# Signing keys & secrets (NEVER commit)
+*.p12
+*.jks
+*.keystore
+*.pass
+*password*
+_keys/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.idea/
+*.iml
