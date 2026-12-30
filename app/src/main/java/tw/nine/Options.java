@@ -147,6 +147,15 @@ public final class Options extends Activity {
   toggle("智慧上下文選字","context",Pulse.smart);
   note("依本次輸入中剛選的中文詞調整相符候選字，保留個人詞典優先順序。");
   button(body,"個人詞典　·　管理、匯入與匯出",()->startActivity(new Intent(this,DictionaryActivity.class)));
+  title("輸入保護");
+  toggle("Enter 防誤觸","guardEnter",Pulse.guardEnter);
+  note("注音還沒選完時，按 Enter 保留組字，不送出、搜尋或換行。");
+  toggle("切換輸入框時取消組字","guardField",Pulse.guardField);
+  toggle("收起鍵盤時取消組字","guardHide",Pulse.guardHide);
+  toggle("切換 App 時取消組字","guardApp",Pulse.guardApp);
+  note("只清除能確認的未選注音，保留選好的字。切換 App 時，系統可能先通知收起鍵盤或離開欄位，建議三項一起開啟。");
+  toggle("只在鍵盤預覽注音","keyboardPreview",Pulse.keyboardPreview);
+  note("若某些 App 仍會留下注音，可開啟此選項。未選注音只顯示在候選列左側，下次開啟鍵盤時生效。");
   title("外觀配色");
   themePicker();
   note("預設淺色沿用原版灰白配色；選深色或跟隨系統後，下次開啟鍵盤立即套用。");

@@ -7,13 +7,14 @@ import android.widget.*;
 import java.util.*;
 import java.io.*;
 public final class Local {
- static boolean enabled,loading,alpha;
+ static boolean enabled,loading,alpha,keyboardPreview;
  static final Preedit preview=new Preedit();
  public static boolean selection(int from,int to,int start,int end){
   if(!enabled)return false;
   Correction.selection(from,to,start,end);
   Suggestions.selection(from,to,start,end);
   QuickAdd.selection(from,to,start);
+  preview.selection(ic(),from,to,start,end);
   if(preview.moved(from,to,start,end)){
    QuickAdd.clear(false);
    preview.finish();input="";update();
@@ -87,7 +88,7 @@ public final class Local {
  }
  static void start(Context c){
   finish();
-  enabled=true;alpha=false;
+  enabled=true;alpha=false;keyboardPreview=Pulse.keyboardPreview;
   Suggestions.load(c);
   update();
   if(engine!=null||loading)return;
@@ -120,7 +121,7 @@ public final class Local {
   readings=engine==null?Collections.emptyList():engine.readings(input,choices);
   if(enabled&&Bar.ime!=null){
    EditorInfo info=Bar.ime.getCurrentInputEditorInfo();
-   if(info!=null&&Preedit.allowed(info.inputType))preview.show(ic(),Preedit.display(input,choices));
+   if(!keyboardPreview&&info!=null&&Preedit.allowed(info.inputType))preview.show(ic(),Preedit.display(input,choices));
    else preview.finish();
   }
   refreshRails();
@@ -182,7 +183,19 @@ public final class Local {
   if(selected!=null&&selected.length()>0)c.commitText("",1);
   else if(!c.deleteSurroundingTextInCodePoints(1,0))Bar.ime.sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL);
  }
- static void enter(){Correction.clear(true);Suggestions.clear(true);QuickAdd.clear(true);if(flush()&&!Bar.ime.sendDefaultEditorAction(true))Bar.ime.sendDownUpKeyEvents(KeyEvent.KEYCODE_ENTER);}
+ private static long lastEnterHint;
+ static void enter(){
+  if(Pulse.guardEnter&&!input.isEmpty()){
+   long now=android.os.SystemClock.uptimeMillis();
+   if(lastEnterHint==0||now-lastEnterHint>=1500){
+    lastEnterHint=now;
+    Bar.toast("請先選字，再按 Enter");
+   }
+   return;
+  }
+  Correction.clear(true);Suggestions.clear(true);QuickAdd.clear(true);
+  if(flush()&&!Bar.ime.sendDefaultEditorAction(true))Bar.ime.sendDownUpKeyEvents(KeyEvent.KEYCODE_ENTER);
+ }
  static void append(String s){Correction.clear(false);if(input.length()>=ZhuyinEngine.MAX_INPUT){full();return;}if(input.isEmpty()){Suggestions.typing();QuickAdd.beforeTyping();}input=Reading.append(input,s);update();}
  // V25: the composer keeps at most MAX_INPUT tokens (keys, tones and syllable marks).
  // Warn before it fills and explain why a key was ignored instead of dropping it silently.
@@ -266,6 +279,22 @@ public final class Local {
    Bar.icon(b,"settings","設定",0,Bar::settings);
    Bar.icon(b,"hide","收起",0,()->{dismiss();Bar.ime.requestHideSelf(0);});
    return;
+  }
+  if(keyboardPreview&&Bar.ime!=null){
+   EditorInfo info=Bar.ime.getCurrentInputEditorInfo();
+   if(info!=null&&Preedit.allowed(info.inputType)){
+    HorizontalScrollView strip=new HorizontalScrollView(ctx);
+    strip.setHorizontalScrollBarEnabled(false);
+    TextView text=new TextView(ctx);
+    text.setSingleLine();text.setTextSize(15);text.setTextColor(Theme.accentInk(ctx));
+    text.setText(Preedit.display(input,choices));
+    text.setGravity(Gravity.CENTER_VERTICAL);
+    text.setPadding(dp(ctx,5),0,dp(ctx,5),0);
+    strip.setBackgroundColor(Theme.accentBg(ctx));
+    strip.addView(text,-2,-1);
+    b.addView(strip,new LinearLayout.LayoutParams(0,-1,0.5f));
+    strip.post(()->strip.scrollTo(text.getWidth(),0));
+   }
   }
   HorizontalScrollView scroll=new HorizontalScrollView(b.getContext());
   LinearLayout row=new LinearLayout(b.getContext());

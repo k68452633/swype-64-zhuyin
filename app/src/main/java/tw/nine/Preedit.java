@@ -1,6 +1,11 @@
 package tw.nine;
 import android.view.inputmethod.InputConnection;
 import android.text.InputType;
+import android.text.Spanned;
+import android.text.Spannable;
+import android.view.inputmethod.BaseInputConnection;
+import android.view.inputmethod.SurroundingText;
+import android.os.Build;
 import java.util.List;
 
 public final class Preedit {
@@ -39,11 +44,72 @@ public final class Preedit {
   return out.toString();
  }
  String shown(){return shown;}
- void adopt(InputConnection c,String text){owner=c;shown=text;}
- void forget(){owner=null;shown="";}
+ // Keep only the current composition's reported end. Never search an editor for old text.
+ private int reportedEnd=-1;
+ void adopt(InputConnection c,String text){owner=c;shown=text;reportedEnd=-1;}
+ void forget(){owner=null;shown="";reportedEnd=-1;}
+ void selection(InputConnection c,int from,int to,int start,int end){
+  if(owner==null||owner!=c)return;
+  reportedEnd=start>=0&&end-start==shown.length()&&from==end&&to==end?end:-1;
+ }
  void finish(){
   InputConnection c=owner;forget();
-  if(c!=null)c.finishComposingText();
+  if(c!=null)try{c.finishComposingText();}catch(RuntimeException disconnected){}
+ }
+ private boolean verified(InputConnection c){
+  int n=shown.length();
+  CharSequence text;
+  int end;
+  if(Build.VERSION.SDK_INT>=31){
+   SurroundingText around=c.getSurroundingText(n+1,1,InputConnection.GET_TEXT_WITH_STYLES);
+   if(around==null||around.getSelectionStart()!=around.getSelectionEnd())return false;
+   text=around.getText();
+   end=around.getSelectionEnd();
+   if(reportedEnd>=0&&around.getOffset()>=0&&reportedEnd!=around.getOffset()+end)return false;
+  }else{
+   CharSequence selected=c.getSelectedText(0);
+   if(selected!=null&&selected.length()!=0)return false;
+   text=c.getTextBeforeCursor(n+1,InputConnection.GET_TEXT_WITH_STYLES);
+   if(text==null)return false;
+   end=text.length();
+  }
+  int p=end-n;
+  if(p<0||end>text.length()||!shown.contentEquals(text.subSequence(p,end)))return false;
+  // Inspect the untrimmed snapshot so a span extending past the cursor cannot look valid.
+  if(text instanceof Spannable){
+   Spannable s=(Spannable)text;
+   int a=BaseInputConnection.getComposingSpanStart(s);
+   if(a>=0)return a==p&&BaseInputConnection.getComposingSpanEnd(s)==end;
+  }
+  if(text instanceof Spanned){
+   Spanned s=(Spanned)text;
+   int first=Integer.MAX_VALUE,last=-1;
+   for(Object span:s.getSpans(0,text.length(),Object.class)){
+    if((s.getSpanFlags(span)&Spanned.SPAN_COMPOSING)==0)continue;
+    first=Math.min(first,s.getSpanStart(span));
+    last=Math.max(last,s.getSpanEnd(span));
+   }
+   if(last>=0)return first==p&&last==end;
+  }
+  // Remote editors may expose the composition only through onUpdateSelection.
+  return reportedEnd>=n;
+ }
+ void cancel(InputConnection current){
+  InputConnection c=owner;
+  if(c==null||c!=current||shown.isEmpty()){forget();return;}
+  boolean batch=false;
+  try{
+   batch=c.beginBatchEdit();
+   if(verified(c)&&owner==c&&Local.ic()==c){
+    // Replace only the active composition. Never delete neighboring characters.
+    c.commitText("",1);
+   }
+  }catch(RuntimeException disconnected){
+   // The editor can disappear before the keyboard gets a finish callback.
+  }finally{
+   finish();
+   if(batch)try{c.endBatchEdit();}catch(RuntimeException disconnected){}
+  }
  }
  void show(InputConnection c,String text){
   if(c==null||owner!=c)forget();
@@ -52,7 +118,7 @@ public final class Preedit {
    if(owner!=null){forget();c.commitText("",1);c.finishComposingText();}
    return;
   }
-  if(c.setComposingText(text,1)){owner=c;shown=text;}
+  if(c.setComposingText(text,1))adopt(c,text);
  }
  boolean replace(InputConnection c,String text){
   if(c==null)return false;

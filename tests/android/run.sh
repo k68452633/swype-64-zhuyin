@@ -22,7 +22,7 @@ unzip -p esp.aar classes.jar >esp.jar
 out=robo-$variant
 mkdir -p "$out/com/android/tools"
 cat >"$out/com/android/tools/test_config.properties" <<CFG
-android_resource_apk=$base/Swype-64-V29.3.apk
+android_resource_apk=$base/Swype-64-V29.4.apk
 android_merged_manifest=$base/build/$variant/AndroidManifest.xml
 android_custom_package=$pkg
 CFG

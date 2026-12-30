@@ -21,6 +21,8 @@ public class AndroidBoardTest{
  public static class Service extends NineIME {
   EditorInfo info=new EditorInfo();
   InputConnection ic;
+  int actions;
+  @Override public boolean sendDefaultEditorAction(boolean fromEnter){actions++;return true;}
   public EditorInfo getCurrentInputEditorInfo(){return info;}
   public InputConnection getCurrentInputConnection(){return ic;}
  }
@@ -59,6 +61,23 @@ public class AndroidBoardTest{
   panel.layout(0,0,1080,panel.getMeasuredHeight());
   save(panel,"settings");
   assertTrue(Pulse.smart&&Pulse.undo&&Pulse.level==0);
+  assertTrue(Pulse.guardEnter&&Pulse.guardField&&Pulse.guardHide&&Pulse.guardApp);
+  assertFalse(Pulse.keyboardPreview);
+  int guards=0;
+  for(int j=0;j<panel.getChildCount();j++){
+   View v=panel.getChildAt(j);
+   if(v instanceof Switch){
+    Switch sw=(Switch)v;String label=sw.getText().toString();
+    if(label.contains("取消組字")||label.equals("Enter 防誤觸")){
+     assertTrue(sw.isChecked());sw.performClick();Pulse.load(options);
+     assertFalse(Pulse.guardEnter&&Pulse.guardField&&Pulse.guardHide&&Pulse.guardApp);
+     sw.performClick();Pulse.load(options);
+     assertTrue(Pulse.guardEnter&&Pulse.guardField&&Pulse.guardHide&&Pulse.guardApp);
+     guards++;
+    }
+   }
+  }
+  assertEquals(4,guards);
   assertEquals(26,Pulse.toneDp);
   SeekBar size=null;
   for(int j=0;j<panel.getChildCount();j++){
@@ -100,6 +119,88 @@ public class AndroidBoardTest{
   options.onActivityResult(202,Activity.RESULT_OK,i);
   syncIO();assertEquals(2,history.scores.size());history.clear();
   System.out.println("History through content URI, confirmation, rejected invalid import and settings OK");
+ }
+ static void reportComposition(Service s,EditText e){
+  int a=BaseInputConnection.getComposingSpanStart(e.getText());
+  int b=BaseInputConnection.getComposingSpanEnd(e.getText());
+  assertTrue(a>=0&&b>a);
+  s.onUpdateSelection(0,0,e.getSelectionStart(),e.getSelectionEnd(),a,b);
+ }
+ static void begin(Service s,EditText e,String prefix){
+  s.info.inputType=InputType.TYPE_CLASS_TEXT;
+  s.info.packageName="tw.nine.host";
+  e.setText(prefix);e.setSelection(prefix.length());
+  s.ic=e.onCreateInputConnection(s.info);
+  s.onStartInputView(s.info,false);
+ }
+ static void protections(Service s,EditText e,NineBoard board,LinearLayout root)throws Exception{
+  int h=board.getHeight();
+  begin(s,e,"前文");
+  digits(board,"7288");
+  assertEquals("前文ㄋㄧ_ㄏㄠ",e.getText().toString());
+  reportComposition(s,e);
+  int actions=s.actions;
+  Object choices=Local.choices;
+  tap(board,1000,h*7/8);tap(board,1000,h*7/8);
+  assertEquals(actions,s.actions);assertSame(choices,Local.choices);
+  assertEquals("7288",Local.input);
+  assertEquals("前文ㄋㄧ_ㄏㄠ",e.getText().toString());
+  s.onFinishInputView(true);s.onFinishInput();
+  assertEquals("前文",e.getText().toString());assertEquals("",Local.input);
+  begin(s,e,"保留");
+  for(char ch:"72ˇ88ˇ".toCharArray())Local.append(""+ch);
+  ZhuyinEngine.Choice part=null;
+  for(ZhuyinEngine.Choice c:Local.engine.expandedForPick(Local.input,Local.choices))
+   if(c.word().equals("你")&&c.consumed()==3)part=c;
+  assertNotNull(part);Local.select(part);reportComposition(s,e);
+  assertEquals("保留你ㄏㄠˇ",e.getText().toString());
+  Local.enter();assertEquals(actions,s.actions);assertEquals("88ˇ",Local.input);
+  s.onFinishInputView(false);
+  assertEquals("保留你",e.getText().toString());
+  begin(s,e,"原文");
+  digits(board,"71");Local.chooseReading("ㄇㄚ");Local.setTone('ˇ');reportComposition(s,e);
+  Local.enter();assertEquals("ㄇㄚˇ",Local.input);assertEquals(actions,s.actions);
+  s.onUnbindInput();assertEquals("原文",e.getText().toString());
+  begin(s,e,"");digits(board,"7288");Local.select(Local.choices.get(0));
+  Local.enter();assertEquals(++actions,s.actions);assertEquals("你好",e.getText().toString());
+  s.onFinishInputView(true);
+  begin(s,e,"");digits(board,"7288");Pulse.guardEnter=false;
+  Local.enter();assertEquals(++actions,s.actions);assertEquals("你好",e.getText().toString());
+  s.onFinishInputView(true);
+  for(int i=0;i<3;i++){
+   begin(s,e,"");digits(board,"7288");reportComposition(s,e);
+   if(i==0){Pulse.guardField=false;s.onFinishInputView(true);}
+   if(i==1){Pulse.guardHide=false;s.onFinishInputView(false);}
+   if(i==2){Pulse.guardApp=false;s.onUnbindInput();}
+   assertEquals("ㄋㄧ_ㄏㄠ",e.getText().toString());
+  }
+  begin(s,e,"左右");e.setSelection(1);digits(board,"7288");reportComposition(s,e);
+  s.onFinishInput();assertEquals("左右",e.getText().toString());
+  begin(s,e,"原文");digits(board,"7288");reportComposition(s,e);
+  s.ic.finishComposingText();s.onUpdateSelection(0,0,e.length(),e.length(),-1,-1);
+  s.onFinishInputView(true);assertEquals("原文ㄋㄧ_ㄏㄠ",e.getText().toString());
+  begin(s,e,"文字");digits(board,"7288");reportComposition(s,e);
+  e.setText("不可刪除");e.setSelection(0,e.length());
+  s.onFinishInputView(true);assertEquals("不可刪除",e.getText().toString());
+  begin(s,e,"");digits(board,"7288");reportComposition(s,e);
+  EditText other=new EditText(e.getContext());other.setText("新欄位");other.selectAll();
+  s.ic=other.onCreateInputConnection(s.info);
+  s.onFinishInputView(true);assertEquals("新欄位",other.getText().toString());
+  begin(s,e,"");digits(board,"7288");reportComposition(s,e);
+  s.ic=null;s.onFinishInputView(true);assertEquals("",Local.input);
+  System.out.println("V29.4: Enter, tone, partial selection, field exit, hide, unbind, disabled guards, changed and detached editors OK");
+  s.getSharedPreferences(Pulse.PREF,0).edit().putBoolean("keyboardPreview",true).apply();
+  begin(s,e,"原文");digits(board,"7288");Local.enter();
+  assertEquals("原文",e.getText().toString());
+  assertEquals("7288",Local.input);assertEquals(actions,s.actions);
+  assertEquals("ㄋㄧ_ㄏㄠ",((TextView)((HorizontalScrollView)Bar.current.getChildAt(0)).getChildAt(0)).getText().toString());
+  save(root,"keyboard-preview");
+  Local.select(Local.choices.get(0));assertEquals("原文你好",e.getText().toString());
+  Bar.current.getChildAt(0).performClick();assertEquals("原文",e.getText().toString());
+  assertEquals("7288",Local.input);
+  s.ic=null;s.onFinishInputView(true);assertEquals("原文",e.getText().toString());
+  s.getSharedPreferences(Pulse.PREF,0).edit().remove("keyboardPreview").apply();
+  System.out.println("V29.4: keyboard-only preview, candidate commit, undo and immediate disconnection OK");
  }
  @Test public void keyboard()throws Exception{
   Activity host=Robolectric.buildActivity(Status.class).setup().get();
@@ -312,6 +413,7 @@ public class AndroidBoardTest{
   Pulse.load(host);
   System.out.println("V29.2: 中En cycle, manual continuation, selected tone visible at 16/22/26/36 dp OK");
   s.onFinishInputView(true);
+  protections(s,editor,board,root);
   s.info.inputType=InputType.TYPE_CLASS_NUMBER;
   s.onStartInputView(s.info,false);assertEquals(PanelMode.DIGITS,Local.mode);
   s.onFinishInputView(true);

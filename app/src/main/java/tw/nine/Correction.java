@@ -77,11 +77,12 @@ final class Correction {
    // Replace the exact committed word and any remaining inline phonetics as a single span.
    if(!owner.setComposingRegion(end-suffix.length(),end)){fail();return;}
    String display=Preedit.display(source,Local.engine.suggest(source));
-   if(!owner.setComposingText(display,1)){
+   boolean restored=Local.keyboardPreview?owner.commitText("",1):owner.setComposingText(display,1);
+   if(!restored){
     owner.finishComposingText();fail();return;
    }
    clear(false);
-   Local.preview.adopt(owner,display);
+   if(!Local.keyboardPreview)Local.preview.adopt(owner,display);
    if(change!=null)change.revert();
    Local.input=source;
    Suggestions.resume(prior);

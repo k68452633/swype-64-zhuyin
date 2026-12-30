@@ -14,6 +14,7 @@ public class NineIME extends InputMethodService {
  private NineBoard board;
  private FrameLayout deck;
  private boolean active,dark;
+ private android.view.inputmethod.InputConnection lastConnection;
  private String lastPackage;
  private int lastField,lastType;
  @Override public void onCreate(){
@@ -65,11 +66,14 @@ public class NineIME extends InputMethodService {
   int h=height();
   if(deck.getLayoutParams().height!=h){deck.getLayoutParams().height=h;deck.requestLayout();}
   board.updateAction();
-  if(restarting&&active&&info!=null&&info.packageName!=null&&info.packageName.equals(lastPackage)
+  if(restarting&&active&&lastConnection==getCurrentInputConnection()&&info!=null&&info.packageName!=null&&info.packageName.equals(lastPackage)
     &&info.fieldId==lastField&&info.inputType==lastType){
    Bar.refresh();return;
   }
+  if(active)endView(info!=null&&lastPackage!=null&&!lastPackage.equals(info.packageName)
+     ?Pulse.guardApp:Pulse.guardField);
   active=true;
+  lastConnection=getCurrentInputConnection();
   lastPackage=info==null?null:info.packageName;
   lastField=info==null?0:info.fieldId;
   lastType=info==null?0:info.inputType;
@@ -81,15 +85,22 @@ public class NineIME extends InputMethodService {
   super.onUpdateSelection(oldStart,oldEnd,start,end,compStart,compEnd);
   if(active&&Bar.ime==this)Local.selection(start,end,compStart,compEnd);
  }
- private void endView(){
+ private void endView(boolean cancel){
   if(Bar.ime==this&&active){
-   active=false;Local.finish();Local.enabled=false;
+   active=false;
+   if(cancel&&!Local.input.isEmpty())Local.preview.cancel(getCurrentInputConnection());
+   lastConnection=null;
+   Local.finish();Local.enabled=false;
   }
  }
- @Override public void onFinishInputView(boolean finishing){endView();super.onFinishInputView(finishing);}
- @Override public void onFinishInput(){endView();super.onFinishInput();}
+ @Override public void onFinishInputView(boolean finishing){
+  endView(finishing?Pulse.guardField:Pulse.guardHide);
+  super.onFinishInputView(finishing);
+ }
+ @Override public void onFinishInput(){endView(Pulse.guardField);super.onFinishInput();}
+ @Override public void onUnbindInput(){endView(Pulse.guardApp);super.onUnbindInput();}
  @Override public void onDestroy(){
-  endView();
+  endView(Pulse.guardApp);
   if(Bar.ime==this){Bar.view=null;Bar.current=null;Bar.ime=null;Voice.clear();}
   super.onDestroy();
  }

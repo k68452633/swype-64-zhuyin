@@ -16,6 +16,8 @@ Tone ˋ size 78.0px bounds 151x114
 Tone ˙ size 78.0px bounds 151x114
 Five tone taps, single line and no overflow OK
 V29.2: 中En cycle, manual continuation, selected tone visible at 16/22/26/36 dp OK
+V29.4: Enter, tone, partial selection, field exit, hide, unbind, disabled guards, changed and detached editors OK
+V29.4: keyboard-only preview, candidate commit, undo and immediate disconnection OK
 .Invalid ID 0x00000000.
 Invalid ID 0x00000000.
 Invalid ID 0x00000000.
@@ -33,8 +35,10 @@ Tone ˋ size 78.0px bounds 151x114
 Tone ˙ size 78.0px bounds 151x114
 Five tone taps, single line and no overflow OK
 V29.2: 中En cycle, manual continuation, selected tone visible at 16/22/26/36 dp OK
+V29.4: Enter, tone, partial selection, field exit, hide, unbind, disabled guards, changed and detached editors OK
+V29.4: keyboard-only preview, candidate commit, undo and immediate disconnection OK
 
-Time: 61.455
+Time: 59.258
 
 OK (2 tests)
 

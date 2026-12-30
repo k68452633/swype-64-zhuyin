@@ -28,7 +28,7 @@ Numeric layout: 4 rows, 10 digits plus * and # aligned, return key and all actio
 72ˇ88ˇ matched 你好
 10 key groups and dictionary reload OK
 Selected phrase fixtures: 116 V22 first 60, V23 first 113 / top three 114
-Developer JVM, warm decoder only. 2601 key prefixes, median 132 us, p95 1296 us.
+Developer JVM, warm decoder only. 2601 key prefixes, median 187 us, p95 880 us.
 V27 pin+forget: reading pin / 4th tone isolation / personal priority / .n9learn round-trip / unpin / targeted forget OK
 V26 quality: 你知道嗎 #1 / 好多人 #2 / 再一次 #4 (資金 #1) / holdout top1=13/30 top3=17/30 / Theme light+dark+system OK
 153 / 短 rank on fresh history: 4 -> 2 -> 1 after choosing ㄉㄨㄢˇ twice. ㄉㄨㄢˋ excludes 短. All five tones share a key, and different digit sequences are separate.
