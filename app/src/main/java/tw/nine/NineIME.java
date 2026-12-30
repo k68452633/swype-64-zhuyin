@@ -83,7 +83,7 @@ public class NineIME extends InputMethodService {
  }
  @Override public void onUpdateSelection(int oldStart,int oldEnd,int start,int end,int compStart,int compEnd){
   super.onUpdateSelection(oldStart,oldEnd,start,end,compStart,compEnd);
-  if(active&&Bar.ime==this)Local.selection(start,end,compStart,compEnd);
+  if(active&&Bar.ime==this)Local.selection(oldStart,oldEnd,start,end,compStart,compEnd);
  }
  private void endView(boolean cancel){
   if(Bar.ime==this&&active){

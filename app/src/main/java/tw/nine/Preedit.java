@@ -126,7 +126,14 @@ public final class Preedit {
   if(!c.commitText(text,1))return false;
   forget();return true;
  }
- boolean moved(int from,int to,int start,int end){
-  return owner!=null&&start>=0&&end-start==shown.length()&&(from!=end||to!=end);
+ int movedStart(InputConnection c,int oldStart,int oldEnd,int from,int to,int start,int end){
+  if(owner==null||owner!=c||shown.isEmpty()||from<0||to<0)return -1;
+  // Some editors report loss of composition together with the tap.
+  // Accept only a direct move from the previously acknowledged end.
+  if(start<0&&end<0&&reportedEnd>=shown.length()&&oldStart==reportedEnd&&oldEnd==reportedEnd){
+   end=reportedEnd;start=end-shown.length();
+  }
+  if(start<0||end-start!=shown.length()||(reportedEnd>=0&&reportedEnd!=end))return -1;
+  return from==end&&to==end?-1:start;
  }
 }

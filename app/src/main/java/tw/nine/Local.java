@@ -9,16 +9,14 @@ import java.io.*;
 public final class Local {
  static boolean enabled,loading,alpha,keyboardPreview;
  static final Preedit preview=new Preedit();
- public static boolean selection(int from,int to,int start,int end){
+ public static boolean selection(int oldStart,int oldEnd,int from,int to,int start,int end){
   if(!enabled)return false;
   Correction.selection(from,to,start,end);
   Suggestions.selection(from,to,start,end);
   QuickAdd.selection(from,to,start);
-  preview.selection(ic(),from,to,start,end);
-  if(preview.moved(from,to,start,end)){
-   QuickAdd.clear(false);
-   preview.finish();input="";update();
-  }
+  CursorEdit.selection(from,to,start);
+  if(!CursorEdit.move(oldStart,oldEnd,from,to,start,end))
+   preview.selection(ic(),from,to,start,end);
   return true;
  }
  // Process-only diagnostic flags. Never retain key codes or coordinates.
@@ -265,6 +263,7 @@ public final class Local {
   Context ctx=b.getContext();
   b.setBackgroundColor(Theme.barBg(ctx));
   Correction.render(b);
+  CursorEdit.render(b);
   if(input.isEmpty()){
    if(Voice.ready()){Voice.render(b);return;}
 

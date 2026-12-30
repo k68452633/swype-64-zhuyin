@@ -26,7 +26,13 @@ public class FeelTest{
    check(t.replace("_","").length()==s.length());edit.show(box.ic,t);
   }
   check(box.composing.equals("ㄋㄧ_ㄏㄠ")&&box.text.equals("Hi "));
-  check(!edit.moved(8,8,3,8)&&edit.moved(4,4,3,8));
+  check(edit.movedStart(box.ic,7,7,8,8,3,8)==-1&&edit.movedStart(box.ic,8,8,4,4,3,8)==3);
+  check(edit.movedStart(box.ic,8,8,4,4,-1,-1)==-1);
+  edit.selection(box.ic,8,8,3,8);
+  check(edit.movedStart(box.ic,8,8,4,4,-1,-1)==3);
+  check(edit.movedStart(new Box().ic,8,8,4,4,3,8)==-1);
+  check(edit.movedStart(box.ic,6,6,4,4,-1,-1)==-1);
+  check(CursorMode.read("unknown")==CursorMode.UNDO);
   check(edit.replace(box.ic,"你好"));edit.show(box.ic,"");check(box.text.equals("Hi 你好")&&box.composing.isEmpty());
   type("72ˇ88ˇ");check(render().equals("ㄋㄧˇ_ㄏㄠˇ"));
   type("29826");check(render().equals("ㄍㄥ_ㄒㄧㄣ"));

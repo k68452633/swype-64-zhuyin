@@ -13,11 +13,13 @@ final class Pulse {
  static int level, theme;
  static boolean smart=true, undo=true;
  static boolean guardEnter=true,guardField=true,guardHide=true,guardApp=true,keyboardPreview;
+ static CursorMode cursorMode=CursorMode.UNDO;
  static void load(Context c){
   SharedPreferences p=c.getSharedPreferences(PREF,0);
   toneDp=Math.max(TONE_MIN,Math.min(TONE_MAX,p.getInt("toneDp",TONE_DEFAULT)));
   level=Math.max(0,Math.min(3,p.getInt("vibe",0)));
   theme=Math.max(0,Math.min(2,p.getInt("theme",0)));
+  cursorMode=CursorMode.read(p.getString("cursorMode",null));
   guardEnter=p.getBoolean("guardEnter",true);
   guardField=p.getBoolean("guardField",true);
   guardHide=p.getBoolean("guardHide",true);

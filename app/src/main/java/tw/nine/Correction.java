@@ -27,6 +27,7 @@ final class Correction {
   Bar.current.postDelayed(EXPIRE,15000);
  }
  static void clear(boolean refresh){
+  CursorEdit.clear(refresh);
   if(last==null)return;
   if(Bar.current!=null)Bar.current.removeCallbacks(EXPIRE);
   last=null;

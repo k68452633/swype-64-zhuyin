@@ -63,6 +63,22 @@ public class AndroidBoardTest{
   assertTrue(Pulse.smart&&Pulse.undo&&Pulse.level==0);
   assertTrue(Pulse.guardEnter&&Pulse.guardField&&Pulse.guardHide&&Pulse.guardApp);
   assertFalse(Pulse.keyboardPreview);
+  assertEquals(CursorMode.UNDO,Pulse.cursorMode);
+  Button picker=null;
+  for(int j=0;j<panel.getChildCount();j++){
+   View v=panel.getChildAt(j);
+   if(v instanceof Button&&CursorMode.UNDO.label.contentEquals(((Button)v).getText()))picker=(Button)v;
+  }
+  assertNotNull(picker);
+  for(CursorMode m:CursorMode.values()){
+   picker.performClick();shadowOf(Looper.getMainLooper()).idle();
+   android.app.AlertDialog d=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+   ListView list=d.getListView();assertEquals(6,list.getCount());
+   assertEquals(Pulse.cursorMode.ordinal(),list.getCheckedItemPosition());
+   list.performItemClick(null,m.ordinal(),m.ordinal());shadowOf(Looper.getMainLooper()).idle();
+   Pulse.load(options);assertEquals(m,Pulse.cursorMode);assertEquals(m.label,picker.getText().toString());
+  }
+  System.out.println("V29.5: default, menu selection and persistence OK");
   int guards=0;
   for(int j=0;j<panel.getChildCount();j++){
    View v=panel.getChildAt(j);
@@ -201,6 +217,95 @@ public class AndroidBoardTest{
   s.ic=null;s.onFinishInputView(true);assertEquals("原文",e.getText().toString());
   s.getSharedPreferences(Pulse.PREF,0).edit().remove("keyboardPreview").apply();
   System.out.println("V29.4: keyboard-only preview, candidate commit, undo and immediate disconnection OK");
+ }
+ static void move(Service s,EditText e,int a,int b,boolean finish){
+  int old=e.getSelectionEnd();
+  e.setSelection(a,b);
+  if(finish)s.ic.finishComposingText();
+  int cs=BaseInputConnection.getComposingSpanStart(e.getText());
+  int ce=BaseInputConnection.getComposingSpanEnd(e.getText());
+  s.onUpdateSelection(old,old,a,b,cs,ce);
+ }
+ static String value(EditText e){return e.getText().toString();}
+ static void cursorModes(Service s,EditText e,NineBoard board,LinearLayout root)throws Exception{
+  String prefix="你好\n",preview="ㄨㄛ_ㄕ";
+  for(CursorMode mode:CursorMode.values()){
+   begin(s,e,prefix);Pulse.cursorMode=mode;
+   digits(board,"549");reportComposition(s,e);
+   assertEquals(prefix+preview,value(e));assertEquals("我是",Local.choices.get(0).word());
+   move(s,e,2,2,false);
+   if(mode==CursorMode.FOLLOW){
+    assertEquals("你好"+preview+"\n",value(e));
+    assertEquals("549",Local.input);reportComposition(s,e);
+    Local.select(Local.choices.get(0));assertEquals("你好我是\n",value(e));
+   }else{
+    assertEquals(2,e.getSelectionStart());assertEquals(2,e.getSelectionEnd());
+    assertEquals("",Local.input);
+    assertEquals(-1,BaseInputConnection.getComposingSpanStart(e.getText()));
+    assertEquals(mode.name(),prefix+(mode==CursorMode.ORIGINAL?preview:
+      mode==CursorMode.UNDO||mode==CursorMode.FIRST?"我是":""),value(e));
+    s.onUpdateSelection(2,2,2,2,-1,-1);
+    View action=Bar.current.getChildAt(0);
+    if(mode==CursorMode.UNDO){
+     assertEquals("復原自動選字",action.getContentDescription());
+     action.performClick();assertEquals(prefix+preview,value(e));
+     assertEquals("549",Local.input);reportComposition(s,e);
+     Local.select(Local.choices.get(0));assertEquals(prefix+"我是",value(e));
+    }else if(mode==CursorMode.SAVE){
+     assertEquals("恢復暫存注音 "+preview,action.getContentDescription());
+     shadowOf(Looper.getMainLooper()).idleFor(50,java.util.concurrent.TimeUnit.MILLISECONDS);
+     assertEquals("↶ "+preview,((TextView)action).getText().toString());
+     save(root,"cursor-save");
+     move(s,e,1,1,false);Bar.current.getChildAt(0).performClick();
+     assertEquals("你"+preview+"好\n",value(e));assertEquals("549",Local.input);
+    }else assertEquals("貼上",action.getContentDescription());
+   }
+   s.onFinishInputView(true);
+  }
+  System.out.println("V29.5: six cursor modes on previous-line tap, original and relocated composition OK");
+  begin(s,e,"甲乙丙");e.setSelection(1);digits(board,"549");reportComposition(s,e);
+  move(s,e,e.length(),e.length(),true);
+  assertEquals("甲我是乙丙",value(e));assertEquals(e.length(),e.getSelectionEnd());
+  View undo=Bar.current.getChildAt(0);assertEquals("復原自動選字",undo.getContentDescription());
+  e.setText("甲改字乙丙");e.setSelection(e.length());undo.performClick();
+  assertEquals("甲改字乙丙",value(e));
+  s.onFinishInputView(true);
+  begin(s,e,prefix);digits(board,"549");reportComposition(s,e);move(s,e,2,2,false);
+  undo=Bar.current.getChildAt(0);
+  shadowOf(Looper.getMainLooper()).idleFor(16,java.util.concurrent.TimeUnit.SECONDS);
+  undo.performClick();assertEquals(prefix+"我是",value(e));
+  assertEquals("貼上",Bar.current.getChildAt(0).getContentDescription());s.onFinishInputView(true);
+  begin(s,e,"左右");Pulse.cursorMode=CursorMode.CLEAR;
+  e.setSelection(1);digits(board,"7288");reportComposition(s,e);move(s,e,0,e.length(),false);
+  assertEquals("左右",value(e));assertEquals(0,e.getSelectionStart());assertEquals(2,e.getSelectionEnd());
+  s.onFinishInputView(true);
+  begin(s,e,prefix);Pulse.cursorMode=CursorMode.SAVE;digits(board,"549");reportComposition(s,e);move(s,e,2,2,false);
+  View saved=Bar.current.getChildAt(0);digits(board,"72");saved.performClick();
+  assertEquals("72",Local.input);s.onFinishInputView(true);
+  begin(s,e,prefix);digits(board,"549");reportComposition(s,e);
+  int old=e.length();e.setText(prefix+"原文保留");e.setSelection(2);
+  s.onUpdateSelection(old,old,2,2,-1,-1);assertEquals(prefix+"原文保留",value(e));
+  s.onFinishInputView(true);
+  begin(s,e,prefix);digits(board,"549");reportComposition(s,e);move(s,e,2,2,false);
+  undo=Bar.current.getChildAt(0);s.onFinishInputView(true);
+  begin(s,e,"新欄位");undo.performClick();assertEquals("新欄位",value(e));s.onFinishInputView(true);
+  // Simulate an editor finishing after queuing a move that still reports the old span.
+  begin(s,e,prefix);digits(board,"549");reportComposition(s,e);
+  old=e.length();e.setSelection(2);s.ic.finishComposingText();
+  s.onUpdateSelection(old,old,2,2,prefix.length(),old);
+  assertEquals(prefix+"我是",value(e));assertEquals(2,e.getSelectionEnd());s.onFinishInputView(true);
+  begin(s,e,prefix);digits(board,"549");reportComposition(s,e);
+  Local.choices=java.util.Collections.singletonList(new ZhuyinEngine.Choice("我","ㄨㄛ",2));
+  move(s,e,2,2,false);
+  assertEquals(prefix,value(e));Bar.current.getChildAt(0).performClick();
+  assertEquals("549",Local.input);assertEquals("你好"+preview+"\n",value(e));s.onFinishInputView(true);
+  begin(s,e,prefix);Pulse.cursorMode=CursorMode.FOLLOW;digits(board,"549");reportComposition(s,e);
+  move(s,e,0,2,false);assertEquals(prefix,value(e));
+  Bar.current.getChildAt(0).performClick();assertEquals(prefix,value(e));
+  move(s,e,1,1,false);Bar.current.getChildAt(0).performClick();assertEquals("你"+preview+"好\n",value(e));
+  s.onFinishInputView(true);
+  System.out.println("V29.5: queued span removal, prefix fallback and selection-safe restore OK");
+  System.out.println("V29.5: lost span, offsets, changed text, expiry, selection, typing and field isolation OK");
  }
  @Test public void keyboard()throws Exception{
   Activity host=Robolectric.buildActivity(Status.class).setup().get();
@@ -414,6 +519,7 @@ public class AndroidBoardTest{
   System.out.println("V29.2: 中En cycle, manual continuation, selected tone visible at 16/22/26/36 dp OK");
   s.onFinishInputView(true);
   protections(s,editor,board,root);
+  cursorModes(s,editor,board,root);
   s.info.inputType=InputType.TYPE_CLASS_NUMBER;
   s.onStartInputView(s.info,false);assertEquals(PanelMode.DIGITS,Local.mode);
   s.onFinishInputView(true);

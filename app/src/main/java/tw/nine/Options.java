@@ -41,6 +41,25 @@ public final class Options extends Activity {
   LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(parent==body?-1:0,-2,parent==body?0:1);
   lp.setMargins(dp(2),dp(5),dp(2),dp(3));parent.addView(b,lp);return b;
  }
+ private void cursorPicker(){
+  final String title="移動游標時的處理方式";
+  label(title,16,ink(),false);
+  Button choose=button(body,Pulse.cursorMode.label,()->{});
+  TextView detail=note(Pulse.cursorMode.detail);
+  CursorMode[] modes=CursorMode.values();
+  String[] names=new String[modes.length];
+  for(int i=0;i<names.length;i++)names[i]=modes[i].label;
+  choose.setOnClickListener(v->new AlertDialog.Builder(this)
+   .setTitle(title)
+   .setSingleChoiceItems(names,Pulse.cursorMode.ordinal(),(dialog,index)->{
+    CursorMode mode=modes[index];
+    prefs.edit().putString("cursorMode",mode.name()).apply();
+    Pulse.load(this);
+    choose.setText(mode.label);
+    detail.setText(mode.detail);
+    dialog.dismiss();
+   }).setNegativeButton("取消",null).show());
+ }
  private void themePicker(){
   LinearLayout row=new LinearLayout(this);body.addView(row,-1,-2);
   String[] names={"淺色","深色","跟隨系統"};
@@ -143,19 +162,20 @@ public final class Options extends Activity {
   top.addView(heading,new LinearLayout.LayoutParams(0,-2,2));button(top,"完成",this::finish);
   title("選字與詞典");
   toggle("選錯字復原","undo",Pulse.undo);
-  note("選字後 15 秒內點彎箭頭，回到原本的注音與聲調。繼續打字或移動游標後不能復原。");
+  note("手動選字後 15 秒內點彎箭頭，回到原本的注音與聲調。繼續打字或移動游標後不能復原。");
   toggle("智慧上下文選字","context",Pulse.smart);
   note("依本次輸入中剛選的中文詞調整相符候選字，保留個人詞典優先順序。");
   button(body,"個人詞典　·　管理、匯入與匯出",()->startActivity(new Intent(this,DictionaryActivity.class)));
   title("輸入保護");
   toggle("Enter 防誤觸","guardEnter",Pulse.guardEnter);
   note("注音還沒選完時，按 Enter 保留組字，不送出、搜尋或換行。");
+  cursorPicker();
   toggle("切換輸入框時取消組字","guardField",Pulse.guardField);
   toggle("收起鍵盤時取消組字","guardHide",Pulse.guardHide);
   toggle("切換 App 時取消組字","guardApp",Pulse.guardApp);
   note("只清除能確認的未選注音，保留選好的字。切換 App 時，系統可能先通知收起鍵盤或離開欄位，建議三項一起開啟。");
   toggle("只在鍵盤預覽注音","keyboardPreview",Pulse.keyboardPreview);
-  note("若某些 App 仍會留下注音，可開啟此選項。未選注音只顯示在候選列左側，下次開啟鍵盤時生效。");
+  note("若某些 App 仍會留下注音，可開啟此選項。下次開啟鍵盤時，注音只顯示在候選列左側，點擊別處會跟隨游標，優先於上方的游標設定。");
   title("外觀配色");
   themePicker();
   note("預設淺色沿用原版灰白配色；選深色或跟隨系統後，下次開啟鍵盤立即套用。");
