@@ -258,6 +258,7 @@ public final class Local {
    if(Suggestions.render(b))return;
    QuickAdd.render(b);
    Bar.icon(b,"paste","貼上",0,Paste::tap);
+   Bar.icon(b,"select_all","全選",0,SelectAll::tap);
 
    button(b,mode.languageLabel(),0,15,Local::language);
    TextView numeric=button(b,mode.numbersLabel(),0,15,Local::numbers);

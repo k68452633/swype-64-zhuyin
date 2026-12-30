@@ -126,21 +126,45 @@ public class AndroidBoardTest{
   System.out.println("keyboard "+board.getWidth()+"x"+h+" toolbar "+Bar.current.getHeight());
   assertEquals(1080,board.getWidth());assertEquals(762,h);
   assertEquals(1,board.nineGroup(275,95));assertEquals(0,board.nineGroup(540,666));
-  assertEquals(5,Bar.current.getChildCount());
+  assertEquals(6,Bar.current.getChildCount());
   assertEquals("貼上",Bar.current.getChildAt(0).getContentDescription());
-  assertEquals("EN",((TextView)Bar.current.getChildAt(1)).getText());
-  assertEquals("123",((TextView)Bar.current.getChildAt(2)).getText());
-  assertEquals("設定",Bar.current.getChildAt(3).getContentDescription());
-  assertEquals("收起",Bar.current.getChildAt(4).getContentDescription());
+  assertEquals("全選",Bar.current.getChildAt(1).getContentDescription());
+  assertEquals("EN",((TextView)Bar.current.getChildAt(2)).getText());
+  assertEquals("123",((TextView)Bar.current.getChildAt(3)).getText());
+  assertEquals("設定",Bar.current.getChildAt(4).getContentDescription());
+  assertEquals("收起",Bar.current.getChildAt(5).getContentDescription());
   assertTrue(Bar.current.getChildAt(0).getWidth()>0);
   View toggle=board.getChildAt(14); // Side rail, 12 upper keys, ?123, 中En
   assertEquals("切換英文",toggle.createAccessibilityNodeInfo().getContentDescription());
   save(root,"zh");
-  for(int index:new int[]{0,3,4}){
+  for(int index:new int[]{0,1,4,5}){
    ImageButton b=(ImageButton)Bar.current.getChildAt(index);
-   assertEquals(216,b.getWidth());assertNotNull(b.getDrawable());
+   assertEquals(180,b.getWidth());assertNotNull(b.getDrawable());
   }
-  Bar.current.getChildAt(3).performClick();
+  // Editor's standard select-all context menu action, not clipboard data.
+  String sample="中文 Swype 123\n第二行 🐉";
+  editor.setText(sample);
+  for(int cursor:new int[]{0,3,sample.length()}){
+   editor.setSelection(cursor);
+   Bar.current.getChildAt(1).performClick();
+   shadowOf(Looper.getMainLooper()).idle();
+   assertEquals(sample,editor.getText().toString());
+   assertEquals(0,editor.getSelectionStart());assertEquals(sample.length(),editor.getSelectionEnd());
+  }
+  editor.setText("");editor.setSelection(0);
+  Bar.current.getChildAt(1).performClick();
+  assertEquals("",editor.getText().toString());
+  android.view.inputmethod.InputConnection original=s.ic;
+  s.ic=new android.view.inputmethod.InputConnectionWrapper(original,false){
+   @Override public boolean performContextMenuAction(int id){
+    assertEquals(android.R.id.selectAll,id);return false;
+   }
+  };
+  Bar.current.getChildAt(1).performClick();
+  assertEquals("",editor.getText().toString());
+  s.ic=original;
+  System.out.println("V29.3: select all from three cursor positions, multiline, empty and unsupported editors OK");
+  Bar.current.getChildAt(4).performClick();
   assertEquals(Options.class.getName(),shadowOf(s).getNextStartedActivity().getComponent().getClassName());
   for(int code:new int[]{7,2,8,8}){
    int col=(code-1)%3,row=(code-1)/3;
