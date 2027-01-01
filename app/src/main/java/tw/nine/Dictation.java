@@ -19,7 +19,7 @@ public final class Dictation extends Activity {
     .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS,1);
   try{startActivityForResult(voice,91);}
   catch(RuntimeException error){
-   Voice.clear();
+   if(Voice.current(ticket))Voice.clear();
    Toast.makeText(this,"找不到系統語音辨識服務，請啟用語音輸入法。",Toast.LENGTH_LONG).show();
    finish();
   }

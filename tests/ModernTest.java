@@ -40,10 +40,10 @@ public class ModernTest {
   check(Learning.contextual(e,"153",plain,l,"太",Collections.emptyList()).get(0).word.equals("短"));
   check(!new String(original,"UTF-8").contains("短"));
   for(int i=0;i<original.length;i++){byte[] corrupt=original.clone();corrupt[i]^=8;invalid(corrupt);}
-  invalid(Arrays.copyOf(original,original.length-2));invalid(new byte[70000]);
+  invalid(Arrays.copyOf(original,original.length-2));invalid(new byte[HistoryFile.MAX_BYTES+1]);
   invalid(encode(new HistoryFile.Data(1,Collections.singletonMap("bad",1L))));
   invalid(encode(new HistoryFile.Data(1,Collections.singletonMap(data.entries.keySet().iterator().next(),1L))));
-  for(int i=0;i<1100;i++)l.learn("153","例"+i,"前");
+  for(int i=0;i<Learning.CAP/2+76;i++)l.learn("153","例"+i,"前");
   byte[] full=encode(new HistoryFile.Data(l));
   check(HistoryFile.read(new ByteArrayInputStream(full)).entries.size()==Learning.CAP);
   l.learn("17","的","我").revert();check(Arrays.equals(full,encode(new HistoryFile.Data(l))));

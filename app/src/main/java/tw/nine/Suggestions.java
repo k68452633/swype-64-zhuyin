@@ -100,10 +100,11 @@ final class Suggestions {
   if(!more)predict();
  }
  private static void predict(){
-  green=0;shown=chinese==null?Collections.emptyList():chinese.suggest(context);
+  green=0;shown=!Pulse.nextPrediction||chinese==null?Collections.emptyList():chinese.suggest(context);
   revision++;
  }
  static void letter(String ch){
+  SelectAll.clear(true);
   if(!literalAllowed()||!LatinTerms.piece(ch)){Local.commit(ch);return;}
   if(owner!=Local.ic()||!context.isEmpty())clear(false);
   if(Voice.ready())Voice.clear();
@@ -148,9 +149,10 @@ final class Suggestions {
   clear(true);
   QuickAdd.persist(entry);
  }
- static boolean predicting(){return !context.isEmpty()&&!shown.isEmpty()&&Local.input.isEmpty()&&valid();}
+ static boolean predicting(){return Pulse.nextPrediction&&!context.isEmpty()&&!shown.isEmpty()&&Local.input.isEmpty()&&valid();}
  static List<ZhuyinEngine.Choice> items(){
   List<ZhuyinEngine.Choice> list=new ArrayList<>();
+  if(en.text.isEmpty()&&!Pulse.nextPrediction)return list;
   for(String w:shown)list.add(new ZhuyinEngine.Choice(w,"",0));
   return list;
  }
@@ -175,9 +177,8 @@ final class Suggestions {
  static boolean render(Bar bar){
   if(shown.isEmpty()||!valid())return false;
   final boolean spell=!en.text.isEmpty();
-  if(spell!=(Local.mode!=PanelMode.ZHUYIN))return false;
+  if(spell!=(Local.mode!=PanelMode.ZHUYIN)||(!spell&&!Pulse.nextPrediction))return false;
   final int snapshot=revision;
-  if(!spell)QuickAdd.render(bar);
   final int token=job;
   final String raw=en.text;
   final boolean offer=spell&&LatinTerms.term(raw)&&!LatinTerms.contains(DictionaryStore.literals(),raw);
@@ -188,15 +189,15 @@ final class Suggestions {
   scroll.addView(row,-2,-1);bar.addView(scroll,new LinearLayout.LayoutParams(0,-1,1));
   int i=0;
   for(String word:shown){
-   int w=spell?42:Math.max(43,19+word.length()*23);
-   TextView t=Local.button(row,word,w,spell?20:22,()->pick(snapshot,word));
+   int w=spell?42:Math.max(43,19+word.length()*Pulse.candidateSp);
+   TextView t=Local.button(row,word,w,spell?Math.max(12,Pulse.candidateSp-3):Math.max(12,Pulse.candidateSp-1),()->pick(snapshot,word));
    t.setTextColor(i++==green?Theme.primaryGreen(bar.getContext()):Theme.candidateInk(bar.getContext()));
    t.setContentDescription((spell?(i==1?"保留原文 ":"選擇詞彙 "):"接續輸入 ")+word);
    if(spell){
     t.setTextDirection(android.view.View.TEXT_DIRECTION_LTR);
     t.setHorizontallyScrolling(false);
     t.setEllipsize(null);
-   }else t.setAutoSizeTextTypeUniformWithConfiguration(10,22,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+   }else t.setAutoSizeTextTypeUniformWithConfiguration(10,Math.max(12,Pulse.candidateSp-1),1,android.util.TypedValue.COMPLEX_UNIT_SP);
    t.setIncludeFontPadding(false);
    LinearLayout.LayoutParams lp=(LinearLayout.LayoutParams)t.getLayoutParams();
    lp.rightMargin=1;t.setLayoutParams(lp);
@@ -207,7 +208,7 @@ final class Suggestions {
    }
   }
   if(spell){
-   // The English panel already has ?123 and 中En. Digits still need a route back.
+   // The English panel already has ?123 and 中. Digits still need a route back.
    if(Local.mode==PanelMode.DIGITS){
     Local.button(bar,"符號",44,15,Local::symbols).setContentDescription("切換符號鍵盤");
     Local.button(bar,"EN",40,15,Local::language);

@@ -17,3 +17,13 @@ _keys/
 Thumbs.db
 .idea/
 *.iml
+
+# Personal runtime data / local backup archives
+*.n9backup
+*.n9learn
+personal-dictionary.tsv
+signing/
+history-private/
+upload/
+.env
+.env.*

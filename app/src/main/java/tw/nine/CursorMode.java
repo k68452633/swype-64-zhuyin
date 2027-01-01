@@ -12,6 +12,6 @@ enum CursorMode {
  CursorMode(String label,String detail){this.label=label;this.detail=detail;}
  static CursorMode read(String name){
   for(CursorMode m:values())if(m.name().equals(name))return m;
-  return UNDO;
+  return FOLLOW;
  }
 }

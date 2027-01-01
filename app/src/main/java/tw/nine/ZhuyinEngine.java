@@ -7,6 +7,8 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -25,7 +27,11 @@ final class ZhuyinEngine {
         final String word; String word(){return word;}
         final String reading; String reading(){return reading;}
         final int consumed; int consumed(){return consumed;}
-        Choice(String word, String reading, int consumed){this.word=word;this.reading=reading;this.consumed=consumed;}
+        final boolean corrected;
+        Choice(String word, String reading, int consumed){this(word,reading,consumed,false);}
+        Choice(String word, String reading, int consumed,boolean corrected){this.word=word;this.reading=reading;this.consumed=consumed;this.corrected=corrected;}
+        String caption(){return corrected?word+"≈":word;}
+        String description(){return word+" "+displayReading(reading)+(corrected?"，聲調容錯":"");}
     }
     private static final class Entry {
         final String word;
@@ -35,7 +41,7 @@ final class ZhuyinEngine {
     }
     private PhraseModel phrases;
     void setPhraseModel(PhraseModel p){phrases=p;}
-    private static final int WIDTH=12;
+    private static final int WIDTH=18;
     private static final class Path {
         final String word, reading;
         final int score;
@@ -64,6 +70,7 @@ final class ZhuyinEngine {
     }
     private final Map<String, List<Entry>> entriesByCode = new HashMap<>();
     private final Map<String, List<Entry>> personalByCode = new HashMap<>();
+    private final Map<String, List<Entry>> autoByCode = new HashMap<>();
     private final Map<String, List<Entry>> syllablesByPrefix = new HashMap<>();
 
     ZhuyinEngine(Reader source) throws IOException {
@@ -96,6 +103,18 @@ final class ZhuyinEngine {
         }
     }
 
+    void setAutoEntries(List<PersonalDictionary.Entry> entries){
+        autoByCode.clear();
+        for(PersonalDictionary.Entry e:entries){
+            if(LatinTerms.literal(e)||ExcludedHan.contains(e.word()))continue;
+            autoByCode.computeIfAbsent(codeOf(e.reading()),unused->new ArrayList<>()).add(new Entry(e.word(),e.reading(),920));
+        }
+    }
+    boolean isAuto(Choice c){
+        List<Entry> entries=autoByCode.get(codeOf(c.reading));
+        if(entries!=null)for(Entry e:entries)if(e.word.equals(c.word)&&e.reading.equals(c.reading))return true;
+        return false;
+    }
     // Include less frequent readings that may not have made the 48-word bar.
     // Look up at most three prefix buckets, never scan the complete lexicon per tap.
     List<String> readings(String input,List<Choice> choices) {
@@ -106,7 +125,7 @@ final class ZhuyinEngine {
         char mark=toned?input.charAt(b):0;
         LinkedHashSet<String> result=new LinkedHashSet<>();
         for(Choice c:choices){
-            if(c.consumed()!=input.length())continue;
+            if(c.corrected||c.consumed()!=input.length())continue;
             int pos=0;
             for(String syllable:c.reading().split(" ")){
                 if(pos==a){offer(result,syllable,part,mark);break;}
@@ -133,6 +152,22 @@ final class ZhuyinEngine {
         out.add(syllable.substring(0,n));
     }
 
+    // A tone is useful only when a candidate consumes the tone marker, rather
+    // than merely offering a prefix from before that syllable.
+    String availableTones(String input,int index,List<Choice> current) {
+        if(input.isEmpty()||index<0||index>input.length())return "";
+        StringBuilder valid=new StringBuilder(5);
+        for(char tone:TONES.toCharArray()){
+            String variant=Reading.tone(input,index,tone);
+            if(index>=variant.length()||variant.charAt(index)!=tone)continue;
+            List<Choice> candidates=variant.equals(input)?current:suggest(variant);
+            for(Choice c:candidates)if(!c.corrected&&c.consumed()>index){
+                valid.append(tone);break;
+            }
+        }
+        return valid.toString();
+    }
+
     List<Choice> suggest(String input) {
         if (input.isEmpty() || input.length() > MAX_INPUT) return Collections.emptyList();
 
@@ -152,6 +187,7 @@ final class ZhuyinEngine {
         String digits = code.toString();
         LinkedHashMap<String, Choice> results = new LinkedHashMap<>();
         collect(results, personalByCode.get(digits), input, input.length(), false, MAX_CANDIDATES);
+        collect(results, autoByCode.get(digits), input, input.length(), false, MAX_CANDIDATES);
         Beam beam=decode(digits,offsets,input);
         if(beam.size>0&&digits.length()>=4&&phrases!=null){
             Path best=beam.paths[0];
@@ -177,9 +213,9 @@ final class ZhuyinEngine {
             add(results,best.word,best.reading,input.length());
             if(digits.length()>=5){
                 // Show a few comparable full readings without burying selectable prefixes.
-                for(int i=1;i<Math.min(3,beam.size)&&results.size()<MAX_CANDIDATES;i++){
+                for(int i=1;i<Math.min(5,beam.size)&&results.size()<MAX_CANDIDATES;i++){
                     Path alt=beam.paths[i];
-                    if(best.score-alt.score<=155)add(results,alt.word,alt.reading,input.length());
+                    if(best.score-alt.score<=180)add(results,alt.word,alt.reading,input.length());
                 }
             }
         }
@@ -199,11 +235,170 @@ final class ZhuyinEngine {
         return new ArrayList<>(results.values());
     }
 
+    // Exactly one explicitly entered tone may disagree. All other symbols and
+    // syllable boundaries keep the strict matching rules. No edit to the input.
+    static int toneErrors(String input,String reading) {
+        int offset=0,errors=0;
+        for(int i=0;i<reading.length();i++){
+            char expected=reading.charAt(i);
+            if(expected==' ')continue;
+            if(expected>='1'&&expected<='5'){
+                if(offset<input.length()&&Reading.boundary(input.charAt(offset))){
+                    char mark=input.charAt(offset++);
+                    if(TONES.indexOf(mark)>=0&&mark!=TONES.charAt(expected-'1')&&++errors>1)return -1;
+                }else if(offset>0&&Reading.literal(input.charAt(offset-1)))return -1;
+            }else{
+                if(offset==input.length())return -1;
+                char actual=input.charAt(offset++);
+                if(actual!=expected&&actual!=digitOf(expected))return -1;
+            }
+        }
+        return offset==input.length()?errors:-1;
+    }
+    private static boolean explicitTone(String input){
+        for(int i=0;i<input.length();i++)if(TONES.indexOf(input.charAt(i))>=0)return true;
+        return false;
+    }
+    private static final int TOLERANT_LIMIT=6;
+    private static final int EXACT_FIRST=3;
+    private static void rememberStrict(Set<String> words,List<Entry> bucket,String input){
+        if(bucket!=null)for(Entry e:bucket)if(matches(input,e.reading,false))words.add(e.word);
+    }
+    private static void corrected(Map<String,Choice> out,Set<String> strictWords,String input,String word,String reading,boolean hasFull){
+        if(out.size()>=TOLERANT_LIMIT||strictWords.contains(word)||toneErrors(input,reading)!=1)return;
+        if(hasFull&&word.codePointCount(0,word.length())<2)return;
+        out.putIfAbsent(word,new Choice(word,reading,input.length(),true));
+    }
+    private static void correctedDirect(Map<String,Choice> out,Set<String> strictWords,String input,List<Entry> bucket,boolean hasFull,int limit){
+        if(bucket==null)return;
+        int initial=out.size();
+        for(Entry e:bucket){
+            corrected(out,strictWords,input,e.word,e.reading,hasFull);
+            if(out.size()>=TOLERANT_LIMIT||out.size()-initial>=limit)break;
+        }
+    }
+    // A separate bounded pass after ordinary ranking. Strict candidates retain
+    // their relative order; corrections never participate in ordinary ranking.
+    List<Choice> suggestTolerant(String input,List<Choice> strictRanked){
+        if(input.isEmpty()||input.length()>MAX_INPUT||!explicitTone(input))return strictRanked;
+        StringBuilder code=new StringBuilder();
+        int[] offsets=new int[input.length()+1];
+        for(int i=0;i<input.length();i++){
+            char t=input.charAt(i);
+            if(Reading.boundary(t))offsets[code.length()]=i+1;
+            else{
+                char digit=digitOf(t);
+                if(digit==0)return strictRanked;
+                code.append(digit);offsets[code.length()]=i+1;
+            }
+        }
+        if(code.length()==0||offsets[0]!=0)return strictRanked;
+        boolean hasFull=false;
+        int fullCount=0,insert=0;
+        Set<String> strictWords=new HashSet<>();
+        for(int i=0;i<strictRanked.size();i++){
+            Choice c=strictRanked.get(i);
+            if(c.consumed==input.length()&&!c.corrected){
+                strictWords.add(c.word);hasFull=true;
+                if(++fullCount<=EXACT_FIRST)insert=i+1;
+            }
+        }
+        String digits=code.toString();
+        // Do not present a mistaken reading for a word with an exact dictionary
+        // reading even if that exact reading was outside the visible candidate cap.
+        List<Entry> personal=personalByCode.get(digits),auto=autoByCode.get(digits),standard=entriesByCode.get(digits);
+        rememberStrict(strictWords,personal,input);rememberStrict(strictWords,auto,input);rememberStrict(strictWords,standard,input);
+        hasFull|=!strictWords.isEmpty();
+        int boundaries=0;
+        for(int i=0;i<input.length();i++)if(Reading.boundary(input.charAt(i)))boundaries++;
+        if(hasFull&&digits.length()<=3&&boundaries==1&&Reading.boundary(input.charAt(input.length()-1)))return strictRanked;
+        LinkedHashMap<String,Choice> candidates=new LinkedHashMap<>();
+        correctedDirect(candidates,strictWords,input,personal,hasFull,TOLERANT_LIMIT);
+        correctedDirect(candidates,strictWords,input,auto,hasFull,TOLERANT_LIMIT);
+        correctedDirect(candidates,strictWords,input,standard,hasFull,3);
+        // With multiple syllables, decode one-error paths to cover phrases that
+        // are not present as a whole in the dictionary. A separate beam per
+        // error count prevents an exact prefix from eliminating corrected paths.
+        if(candidates.size()<TOLERANT_LIMIT&&digits.length()>=2){
+            Beam beam=decodeTolerant(digits,offsets,input);
+            for(int i=0;i<beam.size&&candidates.size()<TOLERANT_LIMIT;i++){
+                Path p=beam.paths[i];
+                corrected(candidates,strictWords,input,p.word,p.reading,hasFull);
+            }
+        }
+        correctedDirect(candidates,strictWords,input,standard,hasFull,TOLERANT_LIMIT);
+        if(candidates.isEmpty())return strictRanked;
+        // A missing exact full candidate permits manual recovery first. If
+        // exact candidates exist, keep up to three full candidates before it.
+        List<Choice> out=new ArrayList<>(MAX_CANDIDATES);
+        out.addAll(strictRanked.subList(0,insert));
+        for(Choice c:candidates.values())if(out.size()<MAX_CANDIDATES)out.add(c);
+        for(int i=insert;i<strictRanked.size()&&out.size()<MAX_CANDIDATES;i++)out.add(strictRanked.get(i));
+        return out;
+    }
+
+    private Beam decodeTolerant(String code,int[] offsets,String input){
+        int n=code.length();
+        Beam[][] beams=new Beam[n+1][2];
+        for(int i=0;i<=n;i++){beams[i][0]=new Beam();beams[i][1]=new Beam();}
+        beams[0][0].paths[0]=new Path("","",0);beams[0][0].size=1;
+        for(int start=0;start<n;start++){
+            if(beams[start][0].size+beams[start][1].size==0)continue;
+            for(int end=start+1;end<=Math.min(n,start+24);end++){
+                String digits=code.substring(start,end);
+                List<Entry> standard=entriesByCode.get(digits),custom=personalByCode.get(digits),auto=autoByCode.get(digits);
+                if(standard==null&&custom==null&&auto==null)continue;
+                String part=input.substring(offsets[start],offsets[end]);
+                tolerantExtend(beams[start],beams[end],part,custom,true);
+                tolerantExtend(beams[start],beams[end],part,auto,false);
+                tolerantExtend(beams[start],beams[end],part,standard,false);
+            }
+        }
+        Beam last=beams[n][1];
+        if(phrases!=null&&n>=4&&n<=18&&last.size>1){
+            for(int i=0;i<last.size;i++){
+                Path a=last.paths[i];
+                if(a.word.length()<3||a.word.length()>6)continue;
+                int support=phrases.suffix(a.word);
+                if(support<190)continue;
+                int score=a.score+Math.min(245,support),at=i;
+                while(at>0&&last.paths[at-1].score<score){last.paths[at]=last.paths[at-1];at--;}
+                last.paths[at]=new Path(a.word,a.reading,score);
+            }
+        }
+        return last;
+    }
+    private void tolerantExtend(Beam[] from,Beam[] to,String part,List<Entry> entries,boolean custom){
+        if(entries==null)return;
+        int[][] count=new int[2][2];
+        boolean marked=explicitTone(part);
+        for(Entry e:entries){
+            int errors=toneErrors(part,e.reading);
+            if(errors<0||(errors==1&&from[0].size==0))continue;
+            int length=e.word.codePointCount(0,e.word.length()),multi=length>1?1:0;
+            if(count[errors][multi]>=8)continue;
+            count[errors][multi]++;
+            int frequency=e.score;
+            if(phrases!=null&&length>=2&&frequency<700)frequency=Math.max(frequency,Math.min(700,phrases.suffix(e.word)*7));
+            int score=(custom?-190:frequency-1550+165*Math.min(3,length-1))-(errors==1?360:0);
+            for(int used=0;used+errors<=1;used++){
+                if(from[used].size==0)continue;
+                for(int i=0;i<from[used].size;i++){
+                    Path prev=from[used].paths[i];
+                    int total=prev.score+score;
+                    if(phrases!=null&&!prev.word.isEmpty())total+=phrases.join(prev.word,e.word);
+                    to[used+errors].extend(prev,e,total);
+                }
+            }
+            if(count[0][0]>=8&&count[0][1]>=8&&(!marked||count[1][0]>=8&&count[1][1]>=8))break;
+        }
+    }
+
     // Avoid doing additional work on every key. Keep the bar ranking (including
     // partial matches) and append all other full matches only when requested.
     List<Choice> expanded(String input, List<Choice> bar) {
         LinkedHashMap<String,Choice> result = new LinkedHashMap<>();
-        for (Choice c : bar) add(result,c.word,c.reading,c.consumed);
+        for (Choice c : bar) addChoice(result,c);
         StringBuilder code = new StringBuilder();
         for (int i=0; i<input.length(); i++) {
             char ch = input.charAt(i);
@@ -211,6 +406,7 @@ final class ZhuyinEngine {
         }
         String digits = code.toString();
         more(result,personalByCode.get(digits),input);
+        more(result,autoByCode.get(digits),input);
         more(result,entriesByCode.get(digits),input);
         return new ArrayList<>(result.values());
     }
@@ -220,7 +416,7 @@ final class ZhuyinEngine {
     List<Choice> expandedForPick(String input, List<Choice> bar) {
         List<Choice> full = expanded(input,bar);
         LinkedHashMap<String,Choice> result = new LinkedHashMap<>();
-        for (Choice c : full) add(result,c.word,c.reading,c.consumed);
+        for (Choice c : full) addChoice(result,c);
         int length=0;
         while(length<input.length() && length<3 && !Reading.boundary(input.charAt(length)))length++;
         for(int n=length;n>0;n--){
@@ -272,10 +468,11 @@ final class ZhuyinEngine {
             for(int end=start+1;end<=Math.min(n,start+24);end++){
                 String digits=code.substring(start,end);
                 List<Entry> standard=entriesByCode.get(digits);
-                List<Entry> custom=personalByCode.get(digits);
-                if(standard==null&&custom==null)continue;
+                List<Entry> custom=personalByCode.get(digits),auto=autoByCode.get(digits);
+                if(standard==null&&custom==null&&auto==null)continue;
                 String part=input.substring(offsets[start],offsets[end]);
                 if(custom!=null)extend(prefix,beams[end],part,custom,true);
+                if(auto!=null)extend(prefix,beams[end],part,auto,false);
                 if(standard!=null)extend(prefix,beams[end],part,standard,false);
             }
         }
@@ -303,8 +500,9 @@ final class ZhuyinEngine {
         // Exact tones or a pinned syllable may be deep in a bucket. Do not
         // truncate the search until at least one matching entry was seen.
         for(Entry e:entries){
-            if((singles>=10&&words>=10)||(++checked>72&&singles+words>=10))break;
-            if(e.word.length()>1?words>=10:singles>=10)continue;
+            int cap=prefix.paths[0].word.isEmpty()&&part.length()<=3?10:12;
+            if((singles>=cap&&words>=cap)||(++checked>96&&singles+words>=cap))break;
+            if(e.word.length()>1?words>=cap:singles>=cap)continue;
             if(!matches(part,e.reading,false))continue;
             int length=e.word.codePointCount(0,e.word.length());
             // Log frequency with a per-token cost. A longer spelling of the same
@@ -336,6 +534,9 @@ final class ZhuyinEngine {
         }
     }
 
+    private static void addChoice(Map<String,Choice> results,Choice c){
+        results.putIfAbsent(c.word+"\t"+c.consumed,c);
+    }
     private static boolean add(Map<String, Choice> results, String word, String reading, int consumed) {
         return results.putIfAbsent(word + "\t" + consumed, new Choice(word, reading, consumed)) == null;
     }

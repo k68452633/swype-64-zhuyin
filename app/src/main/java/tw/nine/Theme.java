@@ -78,8 +78,45 @@ final class Theme {
   return states;
  }
 
+ // V33: shared nine-key visual gap, independent of touch geometry.
+ static final float NINE_GAP_X=2f,NINE_GAP_Y=7f/3f;
+ static int nineGapX(Context c){return Math.round(c.getResources().getDisplayMetrics().density*NINE_GAP_X);}
+ static int nineGapY(Context c){return Math.round(c.getResources().getDisplayMetrics().density*NINE_GAP_Y);}
+ private static Drawable nineInset(Context c,Drawable art,int nativeGapX,int nativeGapY,int density){
+  float scale=c.getResources().getDisplayMetrics().densityDpi/(float)density;
+  int x=Math.max(0,nineGapX(c)-Math.round(nativeGapX*scale));
+  int y=Math.max(0,nineGapY(c)-Math.round(nativeGapY*scale));
+  return new InsetDrawable(art,x/2,y/2,x-x/2,y-y/2);
+ }
+ private static Drawable nineArt(Context c,boolean action,boolean pressed){
+  String name=pressed?"btn_keyboard_key_pressed_jade":action?"btn_keyboard_action_key_normal5row_jade":"btn_keyboard_key_normal5row_jade";
+  int id=c.getResources().getIdentifier(name,"drawable",c.getPackageName());
+  android.util.TypedValue v=new android.util.TypedValue();
+  c.getResources().getValue(id,v,true);
+  int density=v.density>0&&v.density<65535?v.density:c.getResources().getDisplayMetrics().densityDpi;
+  // Native transparent bounds of the narrow original nine-patch resources.
+  int nativeGap=pressed?0:density==320?3:density>=480?2:0;
+  return nineInset(c,KeyPanel.art(c,name),nativeGap,nativeGap,density);
+ }
+ private static Drawable nineDarkCap(Context c,int fill,int border){
+  GradientDrawable g=new GradientDrawable();
+  g.setColor(fill);g.setCornerRadius(Local.dp(c,4));g.setStroke(Math.max(1,Local.dp(c,1)/2),border);
+  return nineInset(c,g,0,0,160);
+ }
+ static Drawable nineKeyBg(Context c,boolean action){
+  StateListDrawable states=new StateListDrawable();
+  states.addState(new int[]{android.R.attr.state_pressed},dark(c)?nineDarkCap(c,0xff3a464c,0xff4d5d66):nineArt(c,action,true));
+  states.addState(new int[0],dark(c)?nineDarkCap(c,action?0xff1c2026:0xff262a30,action?0xff2d333b:0xff363c45):nineArt(c,action,false));
+  return states;
+ }
+ static Drawable clearKeyBg(Context c){
+  StateListDrawable states=new StateListDrawable();
+  states.addState(new int[]{android.R.attr.state_pressed},nineDarkCap(c,0xff9d252b,0xff842025));
+  states.addState(new int[0],nineDarkCap(c,dark(c)?0xffa92e36:0xffcf3c42,0xff9c292f));
+  return states;
+ }
  static Drawable sideBg(Context c){
-  return dark(c)?darkCap(c,0xff1c2026,0xff2d333b):KeyPanel.art(c,"btn_keyboard_key_normal5row_jade");
+  return dark(c)?nineDarkCap(c,0xff1c2026,0xff2d333b):nineArt(c,false,false);
  }
 
  private static Drawable darkCap(Context c,int fill,int border){

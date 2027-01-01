@@ -34,6 +34,8 @@ public final class DictionaryActivity extends Activity {
     private ArrayAdapter<PersonalDictionary.Entry> adapter;
     private ListView list;
     private TextView summary;
+    private EditText search;
+    private List<PersonalDictionary.Entry> allEntries = java.util.Collections.emptyList();
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -62,6 +64,18 @@ public final class DictionaryActivity extends Activity {
         addButton(toolbar, "匯入", () -> chooseFile(IMPORT));
         addButton(toolbar, "匯出", () -> chooseFile(EXPORT));
 
+        search = new EditText(this);
+        search.setSingleLine(true);
+        search.setHint("搜尋詞彙、注音或英文");
+        search.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        search.setContentDescription("搜尋個人詞典");
+        page.addView(search,-1,-2);
+        search.addTextChangedListener(new android.text.TextWatcher(){
+            public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+            public void onTextChanged(CharSequence s,int start,int before,int count){filter();}
+            public void afterTextChanged(android.text.Editable e){}
+        });
+        page.setFocusableInTouchMode(true);page.requestFocus();
         summary = new TextView(this);
         summary.setTextSize(14);
         summary.setPadding(0, dp(8), 0, dp(7));
@@ -198,22 +212,37 @@ public final class DictionaryActivity extends Activity {
             runOnUiThread(() -> {
                 if (isDestroyed() || isFinishing()) return;
                 if (entries != null) {
-                    adapter.setNotifyOnChange(false);
-                    adapter.clear();
-                    for(PersonalDictionary.Entry item:entries)if(!ExcludedHan.contains(item.word()))adapter.add(item);
-                    adapter.notifyDataSetChanged();
+                    allEntries=new ArrayList<>();
+                    for(PersonalDictionary.Entry item:entries)if(!ExcludedHan.contains(item.word()))allEntries.add(item);
+                    filter();
                 }
                 setWorking(false);
-                summary.setText(entries == null ? "詞典無法載入"
-                        : adapter.getCount() + " 筆詞彙 · UTF-8 TSV，英數符號的注音欄留空");
+                if(entries==null)summary.setText("詞典無法載入");else filter();
                 if (feedback != null) Toast.makeText(this, feedback, Toast.LENGTH_LONG).show();
             });
         });
     }
 
+    static String searchKey(String value){
+        return value.toLowerCase(java.util.Locale.ROOT).replaceAll("[\\s　]+","");
+    }
+    static boolean matches(PersonalDictionary.Entry item,String query){
+        String q=searchKey(query);if(q.isEmpty())return true;
+        String reading=searchKey(ZhuyinEngine.displayReading(item.reading()));
+        String bare=reading.replaceAll("[ˉˊˇˋ˙]","");
+        return searchKey(item.word()).contains(q)||reading.contains(q)||bare.contains(q)
+                ||searchKey(item.reading()).contains(q);
+    }
+    private void filter(){
+        if(adapter==null||summary==null||search==null)return;
+        adapter.setNotifyOnChange(false);adapter.clear();
+        for(PersonalDictionary.Entry item:allEntries)if(matches(item,search.getText().toString()))adapter.add(item);
+        adapter.notifyDataSetChanged();
+        summary.setText(adapter.getCount()+" / "+allEntries.size()+" 筆詞彙");
+    }
     private void setWorking(boolean working) {
         for (Button button : actions) button.setEnabled(!working);
-        list.setEnabled(!working);
+        list.setEnabled(!working);search.setEnabled(!working);
         if (working) summary.setText("處理中…");
     }
 

@@ -11,6 +11,8 @@ public final class Local {
  static final Preedit preview=new Preedit();
  public static boolean selection(int oldStart,int oldEnd,int from,int to,int start,int end){
   if(!enabled)return false;
+  DoubleSpace.selection();
+  SelectAll.selection(from,to,start);
   Correction.selection(from,to,start,end);
   Suggestions.selection(from,to,start,end);
   QuickAdd.selection(from,to,start);
@@ -25,11 +27,12 @@ public final class Local {
   return "左側讀音欄　"+(rails.isEmpty()?"未掛載":"已掛載")+"\n按鍵範圍判定　"+(hit?"已命中":"尚未命中")+"\n離線注音　"+(candidatesReady?"已產生候選":groupReceived?"已收到按鍵":"尚未收到按鍵");
  }
  static ZhuyinEngine engine;
- static List<PersonalDictionary.Entry> personal;
+ static List<PersonalDictionary.Entry> personal,automatic;
  static List<ZhuyinEngine.Choice> choices=Collections.emptyList();
  static String input="";
  static final Set<ReadingRail> rails=Collections.newSetFromMap(new WeakHashMap<ReadingRail,Boolean>());
  static List<String> readings=Collections.emptyList();
+ static String toneOptions="";
  static void refreshRails(){for(ReadingRail r:new ArrayList<>(rails))r.render();}
  static void chooseReading(String syllable){Correction.clear(false);
   String next=Reading.choose(input,syllable);if(next.equals(input)&&atLimit())full();input=next;update();
@@ -43,12 +46,16 @@ public final class Local {
   int b=toneIndex();
   String tones=ZhuyinEngine.TONES;
   int current=b<input.length()?tones.indexOf(input.charAt(b)):-1;
-  setTone(tones.charAt((current+1)%tones.length()));
+  for(int step=1;step<=tones.length();step++){
+   char mark=tones.charAt((current+step)%tones.length());
+   if(toneOptions.indexOf(mark)>=0){setTone(mark);return;}
+  }
  }
  static void setTone(char tone){
   int b=toneIndex();
   String next=Reading.tone(input,b,tone);
   if(next.equals(input)){if(b==input.length()&&atLimit())full();return;}
+  if(toneOptions.indexOf(tone)<0)return;
   Correction.clear(false);
   input=next;
   update(b);
@@ -56,9 +63,10 @@ public final class Local {
  static void unlock(){Correction.clear(false);input=Reading.unlock(input);update();}
  static LinearLayout panel;
  static PanelMode mode=PanelMode.ZHUYIN;
- public static void finish(){Correction.clear(false);Suggestions.clear(false);QuickAdd.clear(false);Tap.clear();preview.finish();dismiss();activeTone=-1;input="";choices=Collections.emptyList();readings=Collections.emptyList();refreshRails();}
+ public static void finish(){DoubleSpace.clear();AutoPhrases.resetSession();SelectAll.clear(false);Correction.clear(false);Suggestions.clear(false);QuickAdd.clear(false);Tap.clear();preview.finish();dismiss();activeTone=-1;input="";choices=Collections.emptyList();readings=Collections.emptyList();toneOptions="";refreshRails();}
  static void dismiss(){
-  Suggestions.clear(false);KeyPreview.hide();Marks.close();CandidateMenu.close();CandidatePanel.close();RepeatDelete.cancelAll();
+  DoubleSpace.clear();
+  EmojiGesture.close();ClipboardPanel.close();Suggestions.clear(false);KeyPreview.hide();Marks.close();CandidateMenu.close();CandidatePanel.close();RepeatDelete.cancelAll();
   LinearLayout previous=panel;panel=null;
   boolean refresh=mode!=PanelMode.ZHUYIN;
   mode=PanelMode.ZHUYIN;
@@ -110,6 +118,10 @@ public final class Local {
     if(personal!=p){engine.setPersonalEntries(p);personal=p;}
    }catch(IOException ignored){}
   }
+  if(engine!=null){
+   List<PersonalDictionary.Entry> a=AutoPhrases.choices();
+   if(automatic!=a){engine.setAutoEntries(a);automatic=a;}
+  }
   choices=engine==null?Collections.emptyList():engine.suggest(input);
   if(engine!=null&&!input.isEmpty()){
    Learning l=Learning.current();
@@ -117,20 +129,31 @@ public final class Local {
    choices=Suggestions.rerank(engine,input,choices,l);
   }
   readings=engine==null?Collections.emptyList():engine.readings(input,choices);
+  toneOptions=engine==null||input.isEmpty()?"":engine.availableTones(input,toneIndex(),choices);
+  List<ZhuyinEngine.Choice> strict=choices;
+  if(engine!=null&&toneToleranceAllowed())choices=engine.suggestTolerant(input,strict);
   if(enabled&&Bar.ime!=null){
    EditorInfo info=Bar.ime.getCurrentInputEditorInfo();
-   if(!keyboardPreview&&info!=null&&Preedit.allowed(info.inputType))preview.show(ic(),Preedit.display(input,choices));
+   if(!keyboardPreview&&info!=null&&Preedit.allowed(info.inputType))preview.show(ic(),Preedit.display(input,strict));
    else preview.finish();
   }
   refreshRails();
   if(groupReceived&&!input.isEmpty()&&!choices.isEmpty())candidatesReady=true;
   Bar.refresh();
  }
+ static boolean toneToleranceAllowed(){
+  if(!Pulse.toneTolerance||!enabled||mode!=PanelMode.ZHUYIN||Bar.ime==null)return false;
+  EditorInfo info=Bar.ime.getCurrentInputEditorInfo();
+  return info!=null&&Suggestions.allowed(info.inputType,info.imeOptions);
+ }
  static InputConnection ic(){
   if(Bar.ime==null)return null;
   return Bar.ime.getCurrentInputConnection();
  }
  static boolean commit(String text){
+  DoubleSpace.clear();
+  AutoPhrases.resetSession();
+  SelectAll.clear(true);
   Correction.clear(true);
   Suggestions.clear(true);
   QuickAdd.clear(true);
@@ -138,20 +161,23 @@ public final class Local {
  }
  static void select(ZhuyinEngine.Choice c){accept(c,true,false);}
  static void accept(ZhuyinEngine.Choice c,boolean manual,boolean space){
+  DoubleSpace.clear();
+  if(c.corrected&&(!manual||!toneToleranceAllowed()||ZhuyinEngine.toneErrors(input,c.reading())!=1||c.consumed()!=input.length()))return;
   String source=input,text=c.word();
   int n=c.consumed();
   if(n<=0||n>source.length()||!preview.replace(ic(),text))return;
   String prior=Suggestions.prior();
   Learning.Change delta=null;
-  if(manual){
+  if(manual&&!c.corrected){
    Learning l=Learning.current();
    if(l!=null)delta=l.learn(source.substring(0,n),text,Pulse.smart?prior:"");
   }
+  AutoPhrases.Change phraseChange=AutoPhrases.record(c,prior,manual&&!c.corrected);
   input=source.substring(n);
-  if(manual||space)Correction.offer(source,text,prior,delta);else Correction.clear(false);
+  if(manual||space)Correction.offer(source,text,prior,delta,phraseChange);else Correction.clear(false);
   if(manual||space)Suggestions.accepted(text,!input.isEmpty());
   else Suggestions.clear(false);
-  if(manual||space)QuickAdd.record(c,!input.isEmpty(),manual);
+  if((manual||space)&&!c.corrected)QuickAdd.record(c,!input.isEmpty(),manual);
   else QuickAdd.clear(false);
   update();
  }
@@ -163,7 +189,7 @@ public final class Local {
  static boolean flush(){return flush(false);}
  static boolean flush(boolean space){
   while(!input.isEmpty()){
-   if(choices.isEmpty()){Bar.toast("請先選字或按退格");return false;}
+   if(choices.isEmpty()||choices.get(0).corrected){Bar.toast("請先選字或按退格");return false;}
    int size=input.length();
    accept(choices.get(0),false,space);
    if(size==input.length())return false;
@@ -171,6 +197,9 @@ public final class Local {
   return true;
  }
  static void delete(){
+  DoubleSpace.clear();
+  AutoPhrases.resetSession();
+  SelectAll.clear(true);
   Correction.clear(true);
   if(Suggestions.erase())return;
   Suggestions.clear(true);
@@ -179,22 +208,22 @@ public final class Local {
   InputConnection c=ic();if(c==null)return;
   CharSequence selected=c.getSelectedText(0);
   if(selected!=null&&selected.length()>0)c.commitText("",1);
-  else if(!c.deleteSurroundingTextInCodePoints(1,0))Bar.ime.sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL);
+  else if(!Grapheme.erase(c))Bar.ime.sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL);
  }
- private static long lastEnterHint;
+ static boolean canClearComposition(){return enabled&&mode==PanelMode.ZHUYIN&&!input.isEmpty()&&ic()!=null;}
+ static void clearComposition(){
+  if(!canClearComposition())return;
+  if(!keyboardPreview&&!preview.clearActive(ic())){Bar.toast("無法確認組字範圍，請使用退格");return;}
+  Correction.clear(false);Suggestions.clear(false);QuickAdd.clear(false);CursorEdit.clear(false);SelectAll.clear(false);
+  input="";update();
+ }
  static void enter(){
-  if(Pulse.guardEnter&&!input.isEmpty()){
-   long now=android.os.SystemClock.uptimeMillis();
-   if(lastEnterHint==0||now-lastEnterHint>=1500){
-    lastEnterHint=now;
-    Bar.toast("請先選字，再按 Enter");
-   }
-   return;
-  }
-  Correction.clear(true);Suggestions.clear(true);QuickAdd.clear(true);
+  DoubleSpace.clear();
+  if(!input.isEmpty())return;
+  SelectAll.clear(true);Correction.clear(true);Suggestions.clear(true);QuickAdd.clear(true);
   if(flush()&&!Bar.ime.sendDefaultEditorAction(true))Bar.ime.sendDownUpKeyEvents(KeyEvent.KEYCODE_ENTER);
  }
- static void append(String s){Correction.clear(false);if(input.length()>=ZhuyinEngine.MAX_INPUT){full();return;}if(input.isEmpty()){Suggestions.typing();QuickAdd.beforeTyping();}input=Reading.append(input,s);update();}
+ static void append(String s){DoubleSpace.clear();SelectAll.clear(false);Correction.clear(false);if(input.length()>=ZhuyinEngine.MAX_INPUT){full();return;}if(input.isEmpty()){Suggestions.typing();QuickAdd.beforeTyping();}input=Reading.append(input,s);update();}
  // V25: the composer keeps at most MAX_INPUT tokens (keys, tones and syllable marks).
  // Warn before it fills and explain why a key was ignored instead of dropping it silently.
  static final int WARN_LEFT=6;
@@ -224,6 +253,7 @@ public final class Local {
  public static void voice(){Correction.clear(true);Suggestions.clear(true);Voice.start("zh-TW");}
  public static boolean send(View view,int code,CharSequence label){
   hit=true;
+  if(code!=32)DoubleSpace.clear();
   if(code==6999){voice();return true;}
   if(!enabled)return false;
   if(Bar.ime==null||ic()==null)return true;
@@ -233,7 +263,7 @@ public final class Local {
   switch(code){
    case 8:delete();break;
    case 10:enter();break;
-   case 32:if(input.isEmpty())commit(" ");else flush(true);break;
+   case 32:DoubleSpace.space();break;
    case 6998:case 0xaa37:QuickAdd.clear(true);Bar.picker();break;
    case 0xb7b:
     if(choosingTone())nextTone();
@@ -262,19 +292,24 @@ public final class Local {
  static void render(Bar b){
   Context ctx=b.getContext();
   b.setBackgroundColor(Theme.barBg(ctx));
-  Correction.render(b);
-  CursorEdit.render(b);
+  boolean selecting=SelectAll.active();
+  if(!selecting&&input.isEmpty()&&QuickAdd.render(b))return;
+  if(!selecting){Correction.render(b);CursorEdit.render(b);}
   if(input.isEmpty()){
-   if(Voice.ready()){Voice.render(b);return;}
-
-   if(Suggestions.render(b))return;
-   QuickAdd.render(b);
-   Bar.icon(b,"paste","貼上",0,Paste::tap);
-   Bar.icon(b,"select_all","全選",0,SelectAll::tap);
-
-   button(b,mode.languageLabel(),0,15,Local::language);
-   TextView numeric=button(b,mode.numbersLabel(),0,15,Local::numbers);
-   if(!mode.canOpenDigits())numeric.setContentDescription("切換符號鍵盤");
+   if(!selecting){
+    if(Suggestions.render(b))return;
+   }
+   Bar.icon(b,"paste","貼上",0,Paste::tap).setOnLongClickListener(ClipboardPanel::open);
+   SelectAll.render(b);
+   if(selecting){
+    SelectAll.renderCopy(b);
+    // Keep Settings and Hide in their regular positions; the 123 slot is empty.
+    b.addView(new Space(ctx),new LinearLayout.LayoutParams(0,-1,1));
+   }else{
+    button(b,mode.languageLabel(),0,15,Local::language);
+    TextView numeric=button(b,mode.numbersLabel(),0,15,Local::numbers);
+    if(!mode.canOpenDigits())numeric.setContentDescription("切換符號鍵盤");
+   }
    Bar.icon(b,"settings","設定",0,Bar::settings);
    Bar.icon(b,"hide","收起",0,()->{dismiss();Bar.ime.requestHideSelf(0);});
    return;
@@ -286,7 +321,7 @@ public final class Local {
     strip.setHorizontalScrollBarEnabled(false);
     TextView text=new TextView(ctx);
     text.setSingleLine();text.setTextSize(15);text.setTextColor(Theme.accentInk(ctx));
-    text.setText(Preedit.display(input,choices));
+    text.setText(Preedit.display(input,choices.isEmpty()||!choices.get(0).corrected?choices:Collections.emptyList()));
     text.setGravity(Gravity.CENTER_VERTICAL);
     text.setPadding(dp(ctx,5),0,dp(ctx,5),0);
     strip.setBackgroundColor(Theme.accentBg(ctx));
@@ -304,14 +339,14 @@ public final class Local {
   int pos=0;
   final String snapshot=input;
   for(ZhuyinEngine.Choice c:choices){
-   TextView t=button(row,c.word(),Math.max(45,19+c.word().codePointCount(0,c.word().length())*24),23,()->select(c));
+   TextView t=button(row,c.caption(),Math.max(45,19+c.caption().codePointCount(0,c.caption().length())*(Pulse.candidateSp+1)),Pulse.candidateSp,()->{if(snapshot.equals(input))select(c);});
    t.setOnLongClickListener(v->{if(snapshot.equals(input))CandidateMenu.show(c,snapshot);return true;});
    t.setTextColor(pos++==0?Theme.primaryGreen(ctx):Theme.candidateInk(ctx));
-   t.setAutoSizeTextTypeUniformWithConfiguration(11,23,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+   t.setAutoSizeTextTypeUniformWithConfiguration(11,Pulse.candidateSp,1,android.util.TypedValue.COMPLEX_UNIT_SP);
    t.setIncludeFontPadding(false);
    LinearLayout.LayoutParams lp=(LinearLayout.LayoutParams)t.getLayoutParams();
    lp.rightMargin=Math.max(1,Math.round(b.getResources().getDisplayMetrics().density*.5f));t.setLayoutParams(lp);
-   t.setContentDescription(c.word()+" "+ZhuyinEngine.displayReading(c.reading()));
+   t.setContentDescription(c.description());
   }
   if(nearLimit()){
    int left=remaining();
@@ -323,7 +358,7 @@ public final class Local {
   String locked=Reading.locked(input);
   if(choices.isEmpty()&&engine!=null){
    if(locked.isEmpty())button(row,"請退格",78,14,Local::delete);
-   else button(row,"無符合字，請改聲調",148,14,Local::unlock);
+   else button(row,"重選讀音",98,14,Local::unlock);
   }
   if(!locked.isEmpty()){
    int end=Reading.end(input,Reading.start(input));

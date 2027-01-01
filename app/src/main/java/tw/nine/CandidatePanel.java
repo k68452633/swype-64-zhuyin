@@ -100,10 +100,10 @@ final class CandidatePanel {
   for(int i=from;i<to;i++){
    final ZhuyinEngine.Choice choice=items.get(i);
    int width=span(choice.word(),COLS);used+=width;
-   TextView t=KeyPanel.label(c,choice.word(),19);
+   TextView t=KeyPanel.label(c,choice.caption(),Math.max(12,Pulse.candidateSp-4));
    cellBackground(t);
    t.setMaxLines(choice.word().codePointCount(0,choice.word().length())>12?2:1);
-   t.setContentDescription(choice.word()+" "+ZhuyinEngine.displayReading(choice.reading()));
+   t.setContentDescription(choice.description());
    t.setTextColor(Theme.sheetInk(c));
    t.setPadding(pad,0,pad,0);
    LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-1,width);

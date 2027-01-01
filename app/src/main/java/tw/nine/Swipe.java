@@ -12,7 +12,8 @@ public final class Swipe {
  boolean moving,vertical,drift,blocked;
  int pointer=-1;
  void begin(float x,float y){
-  x0=x;y0=y;moving=vertical=drift=blocked=false;
+  x0=x;y0=y;moving=vertical=drift=false;
+  blocked=!Local.input.isEmpty();
  }
  int delta(float x,float y){
   if(vertical)return 0;
@@ -29,10 +30,13 @@ public final class Swipe {
   return first+steps;
  }
  void move(float x,float y){
+  // Keep recognizing horizontal drags to consume the release without typing,
+  // but never commit a candidate or move the cursor during pending Zhuyin.
+  if(!Local.input.isEmpty())blocked=true;
   int n=delta(x,y);
   if(n==0||blocked)return;
+  DoubleSpace.clear();
   Correction.clear(true);Suggestions.clear(true);QuickAdd.clear(true);
-  if(!Local.input.isEmpty()&&!Local.flush()){blocked=true;return;}
   InputConnection c=Local.ic();
   if(c==null){blocked=true;return;}
   int key=n>0?KeyEvent.KEYCODE_DPAD_RIGHT:KeyEvent.KEYCODE_DPAD_LEFT;

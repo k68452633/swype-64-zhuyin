@@ -32,7 +32,7 @@ public class FeelTest{
   check(edit.movedStart(box.ic,8,8,4,4,-1,-1)==3);
   check(edit.movedStart(new Box().ic,8,8,4,4,3,8)==-1);
   check(edit.movedStart(box.ic,6,6,4,4,-1,-1)==-1);
-  check(CursorMode.read("unknown")==CursorMode.UNDO);
+  check(CursorMode.read("unknown")==CursorMode.FOLLOW);
   check(edit.replace(box.ic,"你好"));edit.show(box.ic,"");check(box.text.equals("Hi 你好")&&box.composing.isEmpty());
   type("72ˇ88ˇ");check(render().equals("ㄋㄧˇ_ㄏㄠˇ"));
   type("29826");check(render().equals("ㄍㄥ_ㄒㄧㄣ"));
@@ -45,7 +45,7 @@ public class FeelTest{
   check(Preedit.allowed(1)&&!Preedit.allowed(0)&&!Preedit.allowed(129)&&!Preedit.allowed(145)&&!Preedit.allowed(225)&&!Preedit.allowed(18));
   for(int i=0;i<3;i++)check(KeyPanel.LETTERS[i].length()==KeyPanel.ALT[i].length());
   check(KeyPanel.LETTERS[1].equals("asdfghjkl")&&Arrays.stream(KeyPanel.BOTTOM).sum()==100);
-  check(String.join(" ",KeyPanel.LABELS).equals("swype ?123 中En ,   . enter"));
+  check(String.join(" ",KeyPanel.LABELS).equals("?123 中 ,   . enter"));
   System.out.println("composition, tones, candidate replacement, partial commits, deletion, field flags and QWERTY checks OK");
  }
 }

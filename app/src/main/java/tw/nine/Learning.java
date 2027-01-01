@@ -12,12 +12,24 @@ import tw.nine.ZhuyinEngine.Choice;
 // IME and DictionaryActivity share one process. No editor text, raw keystrokes,
 // words or chronological event log is written to the preference file.
 final class Learning {
- static final int CAP=1024;
+ static final int CAP=20000;
+ static final int PIN_COUNT=256, RELEVANCE_WINDOW=3000;
  static final String PREF="nine-choice-scores-v1", ON="enabled", SEQ="sequence";
  static Learning live;
  final SharedPreferences prefs;
  final Map<String,Long> scores=new HashMap<>();
- final Set<String> buckets=new HashSet<>();
+ final Map<String,Integer> buckets=new HashMap<>();
+ // A stable frequency/recency index keeps insertion and eviction logarithmic,
+ // instead of scanning all 20,000 entries (twice for contextual learning).
+ private static final class Retention implements Comparable<Retention>{
+  final String key;final long value;
+  Retention(String key,long value){this.key=key;this.value=value;}
+  public int compareTo(Retention other){
+   int order=Long.compare(value,other.value);
+   return order!=0?order:key.compareTo(other.key);
+  }
+ }
+ private final NavigableSet<Retention> eviction=new TreeSet<>();
  final Map<String,String> pinCache=new HashMap<>();
  final MessageDigest digest;
  long sequence;
@@ -31,7 +43,7 @@ final class Learning {
    for(Map.Entry<String,?> e:p.getAll().entrySet()){
     String key=e.getKey();
     if(key.length()==48&&e.getValue() instanceof Long){
-     scores.put(key,(Long)e.getValue());buckets.add(key.substring(0,24));
+     put(key,(Long)e.getValue());
     }
    }
   }
@@ -56,7 +68,7 @@ final class Learning {
   if(prefs!=null)prefs.edit().putBoolean(ON,state).apply();
  }
  void clear(){
-  scores.clear();buckets.clear();sequence=0;version++;
+  scores.clear();buckets.clear();eviction.clear();pinCache.clear();sequence=0;version++;
   if(prefs!=null)prefs.edit().clear().putBoolean(ON,enabled).apply();
  }
  private static final String HEX="0123456789abcdef";
@@ -86,26 +98,34 @@ final class Learning {
  }
  boolean isPinned(String reading,String word){
   if(reading==null||reading.isEmpty()||word==null||word.isEmpty())return false;
-  return scores.containsKey(pinKey(reading,word));
+  return preferredPin(pinKey(reading,word))!=null;
+ }
+ // Legacy pin hashes have no type bit. When a matching reading is seen,
+ // mark the existing record without changing its timestamp or ranking.
+ private Long preferredPin(String key){
+  Long v=scores.get(key);
+  if(v!=null&&(v>>>48)!=PIN_COUNT){
+   v=((long)PIN_COUNT<<48)|(v&MASK);put(key,v);
+   if(prefs!=null)prefs.edit().putLong(key,v).apply();
+  }
+  return v;
  }
  void pinReading(String reading,String word){
   if(!enabled||reading==null||reading.isEmpty()||word==null||word.isEmpty()||word.codePointCount(0,word.length())>12)return;
-  String b=pinBucket(reading);
-  String key=b+id(b+word);
-  // Replace any earlier pin for the exact same reading so only one preferred word leads.
-  scores.keySet().removeIf(k->k.startsWith(b)&&!k.equals(key));
+  String b=pinBucket(reading),key=b+id(b+word);
+  Set<String> changed=new HashSet<>();
+  for(String k:new ArrayList<>(scores.keySet()))
+   if(k.startsWith(b)&&!k.equals(key)){remove(k);changed.add(k);}
   sequence++;version++;
-  scores.put(key,(1L<<48)|sequence);
-  if(scores.size()>CAP){
-   String evicted=Collections.min(scores.keySet(),Comparator.comparingLong(k->weight(scores.get(k))));
-   if(!evicted.equals(key))scores.remove(evicted);
-  }
-  rewrite();
+  put(key,((long)PIN_COUNT<<48)|sequence);changed.add(key);
+  if(scores.size()>CAP){String evicted=eviction.first().key;remove(evicted);changed.add(evicted);}
+  persist(changed);
  }
  boolean unpinReading(String reading,String word){
   if(reading==null||reading.isEmpty()||word==null||word.isEmpty())return false;
-  if(scores.remove(pinKey(reading,word))==null)return false;
-  version++;rewrite();return true;
+  String key=pinKey(reading,word);
+  if(remove(key)==null)return false;
+  version++;persist(Collections.singleton(key));return true;
  }
  boolean hasLearned(String input,String word,String context){
   if(input==null||input.isEmpty()||word==null||word.isEmpty())return false;
@@ -119,33 +139,57 @@ final class Learning {
  }
  int forget(String input,String word,String context){
   if(input==null||input.isEmpty()||word==null||word.isEmpty())return 0;
-  int removed=0;
-  String g=bucket(input);
-  if(scores.remove(g+id(g+word))!=null)removed++;
+  Set<String> removed=new HashSet<>();
+  String g=bucket(input),key=g+id(g+word);
+  if(remove(key)!=null)removed.add(key);
   if(context!=null&&!context.isEmpty()){
-   String p=pair(g,context);
-   if(scores.remove(p+id(p+word))!=null)removed++;
+   String p=pair(g,context);key=p+id(p+word);
+   if(remove(key)!=null)removed.add(key);
   }
-  if(removed>0){version++;rewrite();}
-  return removed;
+  if(!removed.isEmpty()){version++;persist(removed);}
+  return removed.size();
  }
  // The high bits store count and low 48 bits the last explicit choice ordinal.
  static final long MASK=(1L<<48)-1;
  long weight(long v){
   if(v==0)return 0;
   long age=sequence-(v&MASK);
-  long count=Math.max(1,(v>>>48) / (1+age/300));
+  long count=Math.max(1,(v>>>48) / (1+age/RELEVANCE_WINDOW));
   return (count<<48)|(v&MASK);
  }
  private String pair(String group,String context){
   int n=context.codePointCount(0,context.length());
   return id("after/"+context.substring(context.offsetByCodePoints(0,Math.max(0,n-2)))+"/"+group);
  }
- private void index(){
-  buckets.clear();for(String k:scores.keySet())buckets.add(k.substring(0,24));
+ private void put(String key,long value){
+  Long old=scores.put(key,value);
+  if(old!=null)eviction.remove(new Retention(key,old));
+  else buckets.merge(key.substring(0,24),1,Integer::sum);
+  eviction.add(new Retention(key,value));
+ }
+ private Long remove(String key){
+  Long old=scores.remove(key);
+  if(old!=null){
+   eviction.remove(new Retention(key,old));
+   String group=key.substring(0,24);
+   int count=buckets.getOrDefault(group,0);
+   if(count<=1)buckets.remove(group);else buckets.put(group,count-1);
+  }
+  return old;
+ }
+ private void rebuild(Map<String,Long> entries){
+  scores.clear();buckets.clear();eviction.clear();pinCache.clear();
+  for(Map.Entry<String,Long> item:entries.entrySet())put(item.getKey(),item.getValue());
+ }
+ private void persist(Collection<String> changed){
+  if(prefs==null)return;
+  SharedPreferences.Editor edit=prefs.edit().putLong(SEQ,sequence);
+  for(String k:changed){
+   Long v=scores.get(k);if(v==null)edit.remove(k);else edit.putLong(k,v);
+  }
+  edit.apply();
  }
  private void rewrite(){
-  index();
   if(prefs!=null){
    SharedPreferences.Editor e=prefs.edit().clear().putBoolean(ON,enabled).putLong(SEQ,sequence);
    for(Map.Entry<String,Long> item:scores.entrySet())e.putLong(item.getKey(),item.getValue());
@@ -153,7 +197,16 @@ final class Learning {
   }
  }
  void restore(HistoryFile.Data data){
-  scores.clear();scores.putAll(data.entries);sequence=data.sequence;version++;rewrite();
+  rebuild(data.entries);sequence=data.sequence;version++;rewrite();
+ }
+ // Full restore must persist successfully before changing the live ranking.
+ void restoreComplete(HistoryFile.Data data,boolean on)throws java.io.IOException{
+  if(prefs!=null){
+   SharedPreferences.Editor e=prefs.edit().clear().putBoolean(ON,on).putLong(SEQ,data.sequence);
+   for(Map.Entry<String,Long> item:data.entries.entrySet())e.putLong(item.getKey(),item.getValue());
+   if(!e.commit())throw new java.io.IOException("learning");
+  }
+  enabled=on;rebuild(data.entries);sequence=data.sequence;version++;
  }
  private long version;
  final class Change{
@@ -165,10 +218,10 @@ final class Learning {
    if(guard!=version)return;
    version++;sequence=before;
    for(Map.Entry<String,Long> item:old.entrySet()){
-    if(item.getValue()==null)scores.remove(item.getKey());
-    else scores.put(item.getKey(),item.getValue());
+    if(item.getValue()==null)remove(item.getKey());
+    else put(item.getKey(),item.getValue());
    }
-   rewrite();
+   persist(old.keySet());
   }
  }
  void remember(String input,String word){learn(input,word,"");}
@@ -179,24 +232,25 @@ final class Learning {
   sequence++;
   bump(group,word,delta);
   if(!context.isEmpty())bump(pair(group,context),word,delta);
-  if(prefs!=null){
-   SharedPreferences.Editor edit=prefs.edit().putLong(SEQ,sequence);
-   for(String k:delta.old.keySet()){
-    if(scores.containsKey(k))edit.putLong(k,scores.get(k));else edit.remove(k);
-   }
-   edit.apply();
-  }
+  persist(delta.old.keySet());
   return delta;
  }
  private void bump(String group,String word,Change delta){
   String key=group+id(group+word);
   delta.capture(key);
-  long previous=weight(scores.getOrDefault(key,0L));
+  long previous=scores.getOrDefault(key,0L);
   long record=(Math.min(255,(previous>>>48)+1)<<48)|sequence;
-  scores.put(key,record);buckets.add(group);
+  put(key,record);
   if(scores.size()>CAP){
-   String evicted=Collections.min(scores.keySet(),Comparator.comparingLong(k->weight(scores.get(k))));
-   delta.capture(evicted);scores.remove(evicted);index();
+   // A completely full table of repeat words must still admit new ones.
+   // Exclude records touched by this choice (normal + context), and never
+   // sacrifice an explicit pin to admit an ordinary learned word.
+   String evicted=key;
+   for(Retention candidate:eviction){
+    if((candidate.value>>>48)>=PIN_COUNT)break;
+    if(!delta.old.containsKey(candidate.key)){evicted=candidate.key;break;}
+   }
+   delta.capture(evicted);remove(evicted);
   }
  }
  long score(String input,String word){
@@ -207,7 +261,7 @@ final class Learning {
    Learning l,String context,List<String> expected){
   if(context.isEmpty()||input.isEmpty()||normal.isEmpty())return normal;
   String pair=l==null?"":l.pair(l.bucket(input),context);
-  boolean learned=l!=null&&l.buckets.contains(pair);
+  boolean learned=l!=null&&l.buckets.containsKey(pair);
   if(!learned&&expected.isEmpty())return normal;
   List<Choice> all=engine.expanded(input,normal);
   Map<Choice,Integer> bonus=new IdentityHashMap<>();
@@ -233,19 +287,20 @@ final class Learning {
  List<Choice> rank(ZhuyinEngine engine,String input,List<Choice> normal){
   if(!enabled||input.isEmpty()||scores.isEmpty())return normal;
   String group=bucket(input);
-  boolean hasGroup=buckets.contains(group);
+  boolean hasGroup=buckets.containsKey(group);
   List<Choice> all=engine.expanded(input,normal);
   // Only promote words still allowed by the current dictionary and tone filters.
   Map<Choice,Long> known=new IdentityHashMap<>();
   for(Choice c:all){
    if(c.consumed()!=input.length())continue;
+   if(engine.isAuto(c))known.put(c,3L<<48);
    if(hasGroup){
     Long v=scores.get(group+id(group+c.word()));
-    if(v!=null)known.put(c,weight(v));
+    if(v!=null)known.put(c,Math.max(known.getOrDefault(c,0L),weight(v)));
    }
    String pb=pinBucket(c.reading());
-   if(buckets.contains(pb)){
-    Long pv=scores.get(pb+id(pb+c.word()));
+   if(buckets.containsKey(pb)){
+    Long pv=preferredPin(pb+id(pb+c.word()));
     if(pv!=null)known.put(c,(256L<<48)|(pv&MASK));
    }
   }

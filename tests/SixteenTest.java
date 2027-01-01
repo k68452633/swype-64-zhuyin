@@ -24,8 +24,9 @@ public class SixteenTest {
   for(char ch:raw.toCharArray())ok(b.type(box.ic,""+ch),"typing");
  }
  public static void main(String[] args)throws Exception{
-  ok(KeyPanel.LABELS.length==7&&!Arrays.asList(KeyPanel.LABELS).contains("mic")&&KeyPanel.BOTTOM[4]==30,"English bottom");
-  ok(Arrays.asList(KeyPanel.NUMBERS[1]).contains("mic"),"numeric mic");
+  ok(KeyPanel.LABELS.length==6&&!Arrays.asList(KeyPanel.LABELS).contains("mic")&&KeyPanel.BOTTOM[3]==30&&KeyPanel.BOTTOM[0]==19&&KeyPanel.BOTTOM[1]==16,"English bottom");
+  ok(KeyPanel.NUMBERS[1][4].equals("切換")&&KeyPanel.NUMBERS[2][4].equals("mic"),"numeric picker and mic");
+  ok(KeyPanel.ALT[2].charAt(0)=='-'&&KeyPanel.ALT[2].substring(1).equals("!#=/+?"),"Z has hyphen alternate; other hints unchanged");
   NextWords z=new NextWords(new FileReader("app/src/main/assets/next16.tsv"));
   List<String> first=Arrays.asList("的","起床","在","九點","七點","八點");
   ok(z.suggest("早上").subList(0,6).equals(first),"早上");

@@ -12,9 +12,11 @@ final class NineBoard extends ViewGroup implements Tap.Board {
  private final Side side;
  private final View enter;
  private int lit=-1;
+ private boolean clearing;
  private boolean onRail;
  private static final class Side extends FrameLayout {
   final LinearLayout marks;
+  final MarkDrag list;
   Side(Context c){
    super(c);
    setBackground(Theme.sideBg(c));
@@ -22,24 +24,9 @@ final class NineBoard extends ViewGroup implements Tap.Board {
    ReadingRail reading=new ReadingRail(c,null);
    reading.setVisibility(GONE);
    addView(reading,new FrameLayout.LayoutParams(-1,-1));
-   ScrollView list=new ScrollView(c);
-   list.setVerticalScrollBarEnabled(false);list.setOverScrollMode(OVER_SCROLL_NEVER);
-   marks=new LinearLayout(c);marks.setOrientation(LinearLayout.VERTICAL);
-   list.addView(marks,new ScrollView.LayoutParams(-1,-2));
-   fillMarks(c);
+   list=new MarkDrag(c,true);marks=list.content;
    addView(list,new FrameLayout.LayoutParams(-1,-1));
    setMotionEventSplittingEnabled(false);
-  }
-  void fillMarks(Context c){
-   marks.removeAllViews();
-   for(String symbol:Marks.load(c)){
-    TextView v=KeyPanel.label(c,symbol,17);
-    KeyPanel.feedback(v,0x00000000);
-    v.setOnClickListener(t->Local.punctuation(symbol));
-    v.setOnLongClickListener(t->{Marks.showMenu(c,symbol,()->fillMarks(c));return true;});
-    marks.addView(v,new LinearLayout.LayoutParams(-1,Local.dp(c,47)));
-   }
-   marks.requestLayout();
   }
   @Override protected void onMeasure(int ws,int hs){
    int h=MeasureSpec.getSize(hs);
@@ -50,6 +37,7 @@ final class NineBoard extends ViewGroup implements Tap.Board {
    super.onMeasure(ws,hs);
   }
   @Override public boolean dispatchTouchEvent(MotionEvent ev){
+   if(ev.getActionMasked()!=MotionEvent.ACTION_DOWN&&list.ownsGesture()){Swipe.rails.remove(this);return super.dispatchTouchEvent(ev);}
    int action=Swipe.rail(this,ev);
    if(action==1){
     MotionEvent cancel=MotionEvent.obtain(ev);
@@ -70,14 +58,14 @@ final class NineBoard extends ViewGroup implements Tap.Board {
    FrameLayout key=new FrameLayout(c);
    boolean group=code>=48&&code<=57;
    boolean action=!group&&code!=32;
-   key.setBackground(Theme.keyBg(c,action,true));key.setPadding(0,0,0,0);
+   key.setBackground(Theme.nineKeyBg(c,action));key.setPadding(0,0,0,0);
    switch(code){
     case 8:icon(key,"sym_keyboard_delete_jade","退格");break;
     case 6998:label(key,"切換",18,false);break;
     case 6999:icon(key,"sym_keyboard_speech_mic_jade","語音輸入");break;
     case 0xfed:label(key,"?123",16,false);key.setContentDescription("數字鍵盤");break;
     case 0xb7b:
-     icon(key,"cjk_chinese_toggletochinese_jade","切換英文");
+     label(key,"ABC",16,false);KeyPanel.emojiHint(key);key.setContentDescription("切換英文，長按 Emoji 選擇");
      key.setAccessibilityDelegate(new View.AccessibilityDelegate(){
       @Override public void onInitializeAccessibilityNodeInfo(View host,AccessibilityNodeInfo info){
        super.onInitializeAccessibilityNodeInfo(host,info);
@@ -94,17 +82,31 @@ final class NineBoard extends ViewGroup implements Tap.Board {
    cells[i]=key;addView(key);
   }
   enter=cells[19];
+  updateAction();
  }
  void updateAction(){
   FrameLayout k=(FrameLayout)enter;k.removeAllViews();
-  String s=KeyPanel.enterLabel();
-  if(s.isEmpty())icon(k,"sym_keyboard_return_jade","換行");else label(k,s,16,false);
+  clearing=Local.canClearComposition();
+  k.setBackground(clearing?Theme.clearKeyBg(getContext()):Theme.nineKeyBg(getContext(),true));
+  k.setPadding(0,0,0,0);
+  if(clearing){
+   icon(k,"sym_keyboard_return_jade","長按清除未選字");
+   ((ImageView)k.getChildAt(0)).setColorFilter(0xffffffff);
+   k.setOnLongClickListener(v->{Local.clearComposition();return true;});
+  }else{
+   k.setOnLongClickListener(null);k.setLongClickable(false);
+   String s=KeyPanel.enterLabel();
+   if(s.isEmpty())icon(k,"sym_keyboard_return_jade","換行");else label(k,s,16,false);
+  }
+ }
+ void refreshAction(){
+  if(clearing!=Local.canClearComposition())updateAction();
  }
  private void label(FrameLayout key,String text,int size,boolean group){
   TextView v=new TextView(getContext());
   v.setText(text);v.setTextColor(Theme.keyInk(getContext()));v.setGravity(Gravity.CENTER);
   v.setMaxLines(1);v.setIncludeFontPadding(false);
-  v.setAutoSizeTextTypeUniformWithConfiguration(8,size,1,TypedValue.COMPLEX_UNIT_DIP);
+  v.setAutoSizeTextTypeUniformWithConfiguration(8,Pulse.scaledKey(size),1,TypedValue.COMPLEX_UNIT_DIP);
   v.setPadding(2,group?Local.dp(getContext(),14):0,2,0);
   v.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
   key.setContentDescription(text);key.addView(v,new FrameLayout.LayoutParams(-1,-1));
@@ -146,6 +148,8 @@ final class NineBoard extends ViewGroup implements Tap.Board {
   int code=Geometry.CODE[i];
   if(code==8)return Tap.DELETE;
   if(code==32)return Tap.SPACE;
+  if(code==10)return Tap.ENTER;
+  if(code==0xb7b)return Tap.ABC;
   return code>=48&&code<=57?code-48:-1;
  }
  @Override public void nineLight(int x,int y){
@@ -153,6 +157,7 @@ final class NineBoard extends ViewGroup implements Tap.Board {
   if(lit>=0)cells[lit].setPressed(false);
   lit=i;if(i>=0)cells[i].setPressed(true);
  }
+ View emojiKey(){return cells[16];}
  private void activate(int i){
   int code=Geometry.CODE[i];
   Local.send(this,code,code>=48&&code<=57?ZhuyinEngine.GROUPS[code-48]:null);

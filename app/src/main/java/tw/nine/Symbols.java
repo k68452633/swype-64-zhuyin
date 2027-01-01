@@ -7,8 +7,8 @@ final class Symbols {
   {"1234567890","@$&_():;\"","☺!#=/+?"},
   {"·™€`^¥«»{}","©®|°[]<>£","¢¡%*\\~¿"}
  };
- static final String[] BOTTOM={"swype","ABC",",","-"," ","'",".","enter"};
- static final int[] WIDTHS={25,25,20,20,40,20,20,30};
+ static final String[] BOTTOM={"ABC",",","-"," ","'",".","enter"};
+ static final int[] WIDTHS={50,20,20,40,20,20,30};
  static void show(LinearLayout body,View anchor,int page){
   KeyPreview.hide();body.removeAllViews();
   for(int i=0;i<3;i++){
@@ -28,7 +28,6 @@ final class Symbols {
    String key=BOTTOM[i];
    KeyPanel.key(bottom,key,"",WIDTHS[i],false,()->{
     switch(key){
-     case "swype":Local.dismiss();Bar.picker();break;
      case "ABC":KeyPreview.hide();body.removeAllViews();new KeyPanel.English(body,anchor,false);break;
      case "enter":Local.enter();break;
      default:Suggestions.letter(key);

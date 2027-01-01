@@ -30,7 +30,7 @@ final class KeyPreview {
   k.setOnTouchListener((v,e)->{
    switch(e.getActionMasked()){
     case MotionEvent.ACTION_DOWN:
-     if(Local.mode==PanelMode.ENGLISH)show(v);
+     if(Local.mode==PanelMode.ENGLISH)show(v,null);
      break;
     case MotionEvent.ACTION_MOVE:
      if(owner==v&&(e.getX()<0||e.getX()>=v.getWidth()||e.getY()<0||e.getY()>=v.getHeight()))hide();
@@ -54,7 +54,9 @@ final class KeyPreview {
  static void alternate(View key,String s){
   if(owner==key&&label!=null)label.setText(s);
  }
- private static void show(View v){
+ static void commaDown(View v){if(Local.mode==PanelMode.ENGLISH)show(v,",");}
+ static void commaEnd(View v,boolean tapped){if(owner==v){if(tapped)v.postDelayed(expire,45);else hide();}}
+ private static void show(View v,String literal){
   hide();
   if(!(Bar.view instanceof View)||Bar.ime==null||v.getWindowToken()==null)return;
   EditorInfo info=Bar.ime.getCurrentInputEditorInfo();
@@ -68,7 +70,7 @@ final class KeyPreview {
   int h=Math.min(Local.dp(c,74),Math.max(Local.dp(c,54),Math.round(v.getHeight()*1.07f)));
   int left=xOffset(k[0]-a[0]+v.getWidth()/2,width,anchor.getWidth());
   int top=k[1]-a[1]-Local.dp(c,3)-h;
-  String text="笑臉".contentEquals(v.getContentDescription())?"☺":v.getContentDescription().toString();
+  String text=literal!=null?literal:"笑臉".contentEquals(v.getContentDescription())?"☺":v.getContentDescription().toString();
   TextView t=KeyPanel.label(c,text,32);
   t.setTextColor(Theme.popupInk(c));
   t.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);

@@ -21,8 +21,12 @@ final class Bar extends LinearLayout {
  static void refresh(){
   Bar b=current;
   if(b!=null&&ime!=null){b.removeAllViews();Local.render(b);}
+  if(view instanceof android.widget.FrameLayout){
+   android.widget.FrameLayout host=(android.widget.FrameLayout)view;
+   if(host.getChildCount()>0&&host.getChildAt(0) instanceof NineBoard)((NineBoard)host.getChildAt(0)).refreshAction();
+  }
  }
- static void icon(Bar b,String name,String label,int width,Runnable click){
+ static android.widget.ImageButton icon(Bar b,String name,String label,int width,Runnable click){
   Context c=b.getContext();
   android.widget.ImageButton v=new android.widget.ImageButton(c);
   v.setContentDescription(label);
@@ -31,7 +35,7 @@ final class Bar extends LinearLayout {
   v.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
   KeyPanel.feedback(v,width==0?Theme.barBg(c):Theme.undoBg(c));
   v.setPadding(0,0,0,0);v.setOnClickListener(x->click.run());
-  b.addView(v,new LayoutParams(width==0?0:Local.dp(c,width),-1,width==0?1:0));
+  b.addView(v,new LayoutParams(width==0?0:Local.dp(c,width),-1,width==0?1:0));return v;
  }
  static void settings(){
   if(ime==null)return;

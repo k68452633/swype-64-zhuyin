@@ -65,16 +65,17 @@ final class QuickAdd {
  private static boolean current(PersonalDictionary.Entry entry){
   return draft.offer==entry&&Local.input.isEmpty()&&allowed()&&owner!=null&&owner==Local.ic();
  }
- static void render(Bar b){
+ static boolean render(Bar b){
   final PersonalDictionary.Entry entry=draft.offer;
-  if(entry==null||!current(entry))return;
+  if(entry==null||!current(entry))return false;
   TextView tag=Local.button(b,entry.word()+" ➕",0,16,()->save(entry));
   LinearLayout.LayoutParams lp=(LinearLayout.LayoutParams)tag.getLayoutParams();
-  if(Suggestions.predicting()){lp.width=Local.dp(b.getContext(),Math.min(105,42+entry.word().length()*16));lp.weight=0;}else lp.weight=2.5f;tag.setLayoutParams(lp);
+  lp.width=0;lp.weight=1;tag.setLayoutParams(lp);
   tag.setEllipsize(TextUtils.TruncateAt.MIDDLE);
   tag.setTextColor(Theme.accentInk(b.getContext()));KeyPanel.feedback(tag,Theme.accentBg(b.getContext()));
   tag.setContentDescription("加入個人詞典，"+entry.word()+"，"+ZhuyinEngine.displayReading(entry.reading()));
-  Local.button(b,"×",30,19,()->{if(draft.offer==entry)clear(true);}).setContentDescription("略過新增詞彙");
+  Local.button(b,"×",42,23,()->{if(draft.offer==entry)clear(true);}).setContentDescription("略過新增詞彙");
+  return true;
  }
  private static void save(PersonalDictionary.Entry entry){
   if(!current(entry))return;

@@ -46,6 +46,7 @@ final class CandidateMenu {
   boolean pinned=learning.isPinned(reading,choice.word());
   boolean learned=learning.hasLearned(prefix,choice.word(),prior);
   boolean personal=Local.engine!=null&&Local.engine.isPersonal(choice);
+  boolean automatic=Local.engine!=null&&Local.engine.isAuto(choice);
   boolean dark=Theme.dark(c);
 
   ScrollView scroll=new ScrollView(c);
@@ -64,7 +65,7 @@ final class CandidateMenu {
   header.setOrientation(LinearLayout.HORIZONTAL);
   header.setGravity(Gravity.CENTER_VERTICAL);
   TextView title=new TextView(c);
-  title.setText(choice.word()+"　"+shownReading);
+  title.setText(choice.word()+"　"+shownReading+(choice.corrected?"（聲調容錯）":""));
   title.setTextSize(18);title.setTypeface(Typeface.DEFAULT_BOLD);
   title.setTextColor(Theme.sheetInk(c));
   header.addView(title,new LinearLayout.LayoutParams(0,-2,1));
@@ -105,9 +106,10 @@ final class CandidateMenu {
   String forgetDesc=learned
    ?"移除按鍵組「"+digits+"」"+ctxDesc+"對此詞的學習分數，保留其他紀錄與個人詞典"
    :"此詞目前沒有可清除的按鍵組或上下文學習紀錄";
-  addOption(body,c,forgetTitle,forgetDesc,learned,dark?0xff362222:0xfffbe9e7,dark?0xffff8a80:0xff963d36,()->{
+  addOption(body,c,forgetTitle,forgetDesc,learned||automatic,dark?0xff362222:0xfffbe9e7,dark?0xffff8a80:0xff963d36,()->{
    Correction.clear(false);
    int removed=learning.forget(prefix,choice.word(),prior);
+   if(automatic&&AutoPhrases.get(c).forget(new PersonalDictionary.Entry(choice.word(),choice.reading())))removed++;
    Bar.toast(removed>0?"已忘記「"+choice.word()+"」的排序紀錄":"沒有找到相關的學習紀錄");
    close();
    if(snapshot.equals(Local.input))Local.update();else Bar.refresh();

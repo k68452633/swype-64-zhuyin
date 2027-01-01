@@ -10,19 +10,20 @@ final class Correction {
  final String source,remaining,word,prior;
  final PhraseDraft draft;
  final Learning.Change change;
+ final AutoPhrases.Change phraseChange;
  int cursor=-1;
- private Correction(String keys,String tail,String value,String context,PhraseDraft snapshot,Learning.Change delta){
-  owner=Local.ic();source=keys;remaining=tail;word=value;prior=context;draft=snapshot;change=delta;
+ private Correction(String keys,String tail,String value,String context,PhraseDraft snapshot,Learning.Change delta,AutoPhrases.Change phraseDelta){
+  owner=Local.ic();source=keys;remaining=tail;word=value;prior=context;draft=snapshot;change=delta;phraseChange=phraseDelta;
  }
  static boolean allowed(){
   if(!Pulse.undo||!Local.enabled||Bar.current==null||Local.mode!=PanelMode.ZHUYIN||Bar.ime==null)return false;
   EditorInfo e=Bar.ime.getCurrentInputEditorInfo();
   return e!=null&&Suggestions.allowed(e.inputType,e.imeOptions);
  }
- static void offer(String source,String word,String prior,Learning.Change change){
+ static void offer(String source,String word,String prior,Learning.Change change,AutoPhrases.Change phraseDelta){
   clear(false);
   if(!allowed())return;
-  Correction c=new Correction(source,Local.input,word,prior,QuickAdd.snapshot(),change);
+  Correction c=new Correction(source,Local.input,word,prior,QuickAdd.snapshot(),change,phraseDelta);
   last=c;
   Bar.current.postDelayed(EXPIRE,15000);
  }
@@ -85,6 +86,7 @@ final class Correction {
    clear(false);
    if(!Local.keyboardPreview)Local.preview.adopt(owner,display);
    if(change!=null)change.revert();
+   if(phraseChange!=null)phraseChange.revert();
    Local.input=source;
    Suggestions.resume(prior);
    QuickAdd.restore(draft);

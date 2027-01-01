@@ -84,6 +84,11 @@ final class DictionaryStore {
         return new PersonalDictionary.ImportResult(added, incoming.size() - added);
     }
 
+    synchronized void replaceEntries(List<PersonalDictionary.Entry> replacement) throws IOException {
+        List<PersonalDictionary.Entry> next=PersonalDictionary.merge(Collections.emptyList(),replacement);
+        if(!entries.equals(next))persist(next);
+    }
+
     private void persist(List<PersonalDictionary.Entry> updated) throws IOException {
         FileOutputStream stream = file.startWrite();
         try {

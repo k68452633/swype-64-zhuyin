@@ -18,9 +18,13 @@ public final class Tap {
   Runnable pending;
   RepeatDelete deleting;
   PhoneticStrip strip;
+  EmojiGesture emoji;
+  boolean emojiHeld;
+  boolean clearKey;
   void stopTimer(View v){if(pending!=null){v.removeCallbacks(pending);pending=null;}}
   void cancel(View v){
-   roll=null;firstGroup=-1;pointer=-1;revision++;stopTimer(v);
+   if(emoji!=null){emoji.cancel();emoji=null;}emojiHeld=false;
+   clearKey=false;roll=null;firstGroup=-1;pointer=-1;revision++;stopTimer(v);
    if(deleting!=null){deleting.end(false);deleting=null;}
    if(strip!=null){strip.close();strip=null;}
   }
@@ -35,7 +39,7 @@ public final class Tap {
    return false;
   }
  }
- static final int DELETE=-2, SPACE=-3;
+ static final int DELETE=-2, SPACE=-3, ENTER=-4, ABC=-5;
  public static int group(CharSequence label,int[] codes){
   if(codes!=null&&codes.length>0&&codes[0]==8)return DELETE;
   if(codes!=null&&codes.length>0&&codes[0]==32)return SPACE;
@@ -62,6 +66,7 @@ public final class Tap {
    g.roll.event(board,v,g,e);return true;
   }
   if(action==MotionEvent.ACTION_POINTER_DOWN){
+   if(g.emojiHeld||g.firstGroup==ABC){g.cancel(v);board.nineLight(-1,-1);return true;}
    int next=e.getActionIndex();
    if(Local.enabled&&!Local.alpha&&g.pointer>=0&&g.strip==null&&g.deleting==null
       &&!g.swipe.moving&&!g.swipe.vertical&&Rollover.typing(g.firstGroup)
@@ -94,7 +99,28 @@ public final class Tap {
    if(inside)board.nineLight(x,y);
    int group=inside&&Local.enabled?board.nineGroup(x,y):-1;
    g.firstX=x;g.firstY=y;g.firstGroup=group;
-   if(group==DELETE){
+   if(group==ENTER&&Local.canClearComposition()){
+    g.clearKey=true;
+    final String snapshot=Local.input;
+    final android.view.inputmethod.InputConnection owner=Local.ic();
+    g.pending=()->{
+     g.pending=null;
+     if(active.get(board)==g&&g.pointer==id&&g.clearKey&&v.isShown()
+        &&owner==Local.ic()&&snapshot.equals(Local.input)&&Local.canClearComposition())Local.clearComposition();
+    };
+    v.postDelayed(g.pending,HOLD);
+   }else if(group==ABC&&board instanceof NineBoard){
+    final float rawX=e.getRawX(),rawY=e.getRawY();
+    final android.view.inputmethod.InputConnection owner=Local.ic();
+    g.pending=()->{
+     g.pending=null;
+     if(active.get(board)!=g||g.pointer!=id||g.swipe.drift||!v.isShown()||!Local.enabled)return;
+     g.emojiHeld=true;
+     // Do not flush or replace an unfinished Zhuyin draft.
+     if(Local.input.isEmpty()&&owner!=null&&owner==Local.ic())g.emoji=EmojiGesture.held(((NineBoard)board).emojiKey(),id,rawX,rawY);
+    };
+    v.postDelayed(g.pending,HOLD);
+   }else if(group==DELETE){
     g.deleting=RepeatDelete.start(v,Local::delete);
    }else if(group>=0&&!Local.alpha){
     g.pending=()->{
@@ -103,6 +129,28 @@ public final class Tap {
      g.strip=PhoneticStrip.show(v,group,px,py);
     };
     v.postDelayed(g.pending,HOLD);
+   }
+   return true;
+  }
+  if(up&&g.firstGroup==ABC&&g.pending!=null&&e.getEventTime()-e.getDownTime()>=HOLD){
+   Runnable hold=g.pending;g.stopTimer(v);hold.run();
+  }
+  if(g.emojiHeld){
+   if(g.emoji!=null)g.emoji.onTouch(v,e);
+   if(up){g.cancel(v);board.nineLight(-1,-1);}
+   return true;
+  }
+  if(g.clearKey){
+   // Consume the entire gesture, including release after the draft was cleared.
+   // Small finger motion within the red key must not cancel a hold.
+   if(!inside||board.nineGroup(x,y)!=ENTER)g.stopTimer(v);
+   if(up){
+    // If the main thread was busy, the release may arrive before the timer.
+    // Respect the actual hold duration and consume release exactly once.
+    if(g.pending!=null&&e.getEventTime()-e.getDownTime()>=HOLD){
+     Runnable clear=g.pending;g.stopTimer(v);clear.run();
+    }
+    g.cancel(v);board.nineLight(-1,-1);
    }
    return true;
   }

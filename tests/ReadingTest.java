@@ -37,6 +37,13 @@ public class ReadingTest {
   type("72ˇ88ˇ");check(has("你好"));
   Local.engine.setPersonalEntries(Collections.singletonList(PersonalDictionary.entry("個人詞","ㄍㄥ ㄒㄧㄣ")));
   type("29826");pick("ㄍㄥ");check(Local.choices.get(0).word.equals("個人詞"));
+  type("22");pick("ㄐㄧ");check(Local.toneOptions.equals("ˉˊˇˋ"));
+  Local.setTone('ˋ');Local.setTone('˙');check(Local.input.equals("ㄐㄧˋ"));
+  Local.enabled=true;Local.nextTone();check(Local.input.equals("ㄐㄧˉ"));
+  Local.input="ㄇㄚˉㄐㄧ|";Local.update();check(!Local.toneOptions.contains("˙"));
+  Local.engine.setPersonalEntries(Collections.singletonList(PersonalDictionary.entry("吉","ㄐㄧ˙")));
+  type("22");pick("ㄐㄧ");check(Local.toneOptions.contains("˙"));
+  Local.setTone('˙');check(has("吉"));Local.engine.setPersonalEntries(Collections.emptyList());
   Local.finish();check(Local.readings.isEmpty()&&Local.input.isEmpty());
   System.out.println("Reading filter / all five tones / reselect / backspace / multi-syllable / personal dictionary OK");
   Set<String> syllables=new HashSet<>();

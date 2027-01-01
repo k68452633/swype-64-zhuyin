@@ -38,8 +38,8 @@ public class ElevenTest {
   }
   check(String.join("",Symbols.PAGES[0]).equals("1234567890@$&_():;\"☺!#=/+?"));
   check(String.join("",Symbols.PAGES[1]).equals("·™€`^¥«»{}©®|°[]<>£¢¡%*\\~¿"));
-  check(Arrays.stream(Symbols.WIDTHS).sum()==200&&Symbols.WIDTHS[0]==Symbols.WIDTHS[1]);
-  check(String.join("",Symbols.BOTTOM).equals("swypeABC,- '.enter"));
+  check(Arrays.stream(Symbols.WIDTHS).sum()==200&&Symbols.WIDTHS[0]==50);
+  check(String.join("",Symbols.BOTTOM).equals("ABC,- '.enter"));
   System.out.println("37 glyphs, 120 strip geometries, edge release, cancel, both symbol pages and bidirectional cursor gestures OK.");
  }
  static final Map<String,Object> disk=new HashMap<>();
@@ -84,8 +84,8 @@ public class ElevenTest {
   l.remember("8","測試");check(l.scores.size()==size&&l.rank(e,"7288",plain)==plain);
   l.clear();l=new Learning(mock());check(l.scores.isEmpty()&&!l.enabled);
   l.enable(true);
-  for(int n=0;n<1040;n++)l.remember("72","測"+n);
-  check(new Learning(mock()).scores.size()==1024);
+  for(int n=0;n<Learning.CAP+16;n++)l.remember("72","測"+n);
+  check(new Learning(mock()).scores.size()==Learning.CAP);
   l.clear();check(new Learning(mock()).rank(e,"7288",plain)==plain);
   System.out.println("Learning: two taps, recency, reloading, filters, rare choices, protected fields, pause/reset and bound OK.");
  }

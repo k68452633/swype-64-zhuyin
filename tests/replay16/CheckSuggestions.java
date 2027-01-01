@@ -22,6 +22,10 @@ public class CheckSuggestions {
   put("chinese",new NextWords(new FileReader("app/src/main/assets/next16.tsv")));
   put("english",new Spell(new FileReader("app/src/main/assets/english16.tsv")));
   box.text="早上";Suggestions.accepted("早上",false);
+  ok(!Suggestions.predicting()&&Suggestions.items().isEmpty(),"prediction defaults off");
+  ok(Suggestions.prior().equals("早上"),"context remains active");
+  Pulse.nextPrediction=true;Suggestions.clear(false);
+  Suggestions.accepted("早上",false);
   ok(Suggestions.predicting(),"predict");
   int old=Suggestions.version();
   Suggestions.selection(2,2,-1,-1);
@@ -34,6 +38,12 @@ public class CheckSuggestions {
   box.text="今天";Suggestions.accepted("今天",false);
   box.text="改變";Suggestions.pick(Suggestions.version(),"下午");
   ok(box.text.equals("改變"),"stale context");
+  box.text="早上";Suggestions.accepted("早上",false);
+  int stalePrediction=Suggestions.version();
+  Pulse.nextPrediction=false;
+  ok(!Suggestions.predicting()&&Suggestions.items().isEmpty(),"prediction disabled");
+  Suggestions.pick(stalePrediction,"起床");ok(box.text.equals("早上"),"disabled tap ignored");
+  Suggestions.clear(false);
   Local.mode=PanelMode.ENGLISH;
   box.text="On ";
   for(char c:"satarday".toCharArray())Suggestions.letter(""+c);
@@ -53,7 +63,7 @@ public class CheckSuggestions {
   ok(Suggestions.items().isEmpty()&&box.text.endsWith("helz"),"editor ended composition");
   ime.editor.inputType=0x81;Suggestions.letter("x");drain(loop);
   ok(box.text.endsWith("helzx")&&Suggestions.items().isEmpty(),"password");
-  Local.mode=PanelMode.ZHUYIN;Suggestions.accepted("早上",false);
+  Pulse.nextPrediction=true;Local.mode=PanelMode.ZHUYIN;Suggestions.accepted("早上",false);
   ok(!Suggestions.predicting(),"no password predictions");
   System.out.println("Integrated: Chinese chained taps, stale events, English worker result order, correction, space, backspace, cursor change and password OK");
  }

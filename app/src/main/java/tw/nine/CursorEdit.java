@@ -88,7 +88,7 @@ final class CursorEdit {
   if(mode==CursorMode.FIRST||mode==CursorMode.UNDO){
    // A prefix-only suggestion must not discard the remaining keystrokes.
    ZhuyinEngine.Choice first=Local.choices.isEmpty()?null:Local.choices.get(0);
-   if(first!=null&&first.consumed()==source.length())text=first.word();
+   if(first!=null&&!first.corrected&&first.consumed()==source.length())text=first.word();
    else mode=CursorMode.SAVE;
   }
   if(mode==CursorMode.FOLLOW&&a!=b)mode=CursorMode.SAVE;

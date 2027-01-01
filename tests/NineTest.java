@@ -5,7 +5,7 @@ public class NineTest {
  public static void main(String[] unused){
   String[][] rows=KeyPanel.NUMBERS;
   check(rows.length==4);
-  String[] expected={",123delete",".456mic","?789swype","中!*0#enter"};
+  String[] expected={",123delete",".456切換","☺789mic","中*0#enter"};
   for(int i=0;i<rows.length;i++){
    check(String.join("",rows[i]).equals(expected[i]));
    int[] widths=i==3?KeyPanel.LAST_WIDTHS:KeyPanel.NUM_WIDTHS;
