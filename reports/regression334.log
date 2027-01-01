@@ -1,0 +1,13 @@
+[0.005s][warning][perf,memops] Cannot use file /tmp/hsperfdata_agent/8 because it is locked by another process (errno = 11)
+JUnit version 4.13.2
+.Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+V33.3: 280ms no-outline floating drag on both surfaces, expanded 中 key, double space guards, Enter text size, direct rail drag/cancel/autoscroll, 39-grid reorder/sync/reset/backup OK
+.Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+V33.3: 280ms no-outline floating drag on both surfaces, expanded 中 key, double space guards, Enter text size, direct rail drag/cancel/autoscroll, 39-grid reorder/sync/reset/backup OK
+
+Time: 70.637
+
+OK (2 tests)
+
