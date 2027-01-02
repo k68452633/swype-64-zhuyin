@@ -1,0 +1,10 @@
+<resources>
+ <string name="app_name">九鍵注音 21 獨立版</string>
+ <string name="subtype">繁體中文（台灣）・九鍵</string>
+ <style name="Page" parent="@android:style/Theme.Material.Light.NoActionBar">
+  <item name="android:colorAccent">#126858</item>
+  <item name="android:windowBackground">#FAFAFA</item>
+  <item name="android:statusBarColor">#134F47</item>
+  <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
+ </style>
+</resources>

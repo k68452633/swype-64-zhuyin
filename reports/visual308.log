@@ -1,9 +1,0 @@
-JUnit version 4.13.2
-.Invalid ID 0x00000000.
-text=有二 ➕ layout=android.text.BoringLayout@1edc1861 size=954x126 color=ff005546 bounds=0,0 line=168.0
-text=× layout=android.text.BoringLayout@1eea807f size=126x126 color=ff102d37 bounds=954,0 line=37.0
-
-Time: 24.788
-
-OK (1 test)
-

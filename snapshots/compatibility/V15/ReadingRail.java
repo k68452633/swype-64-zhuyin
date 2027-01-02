@@ -1,0 +1,93 @@
+package tw.nine;
+import android.content.Context;
+import android.util.*;
+import android.view.*;
+import android.widget.*;
+import android.graphics.drawable.*;
+
+// Occupies exactly the original punctuation column's three-row container.
+public final class ReadingRail extends ScrollView {
+    final LinearLayout column;
+    View punctuation;
+    int previous;
+    boolean replaced;
+    public ReadingRail(Context c,AttributeSet a){
+        super(c,a);
+        setFillViewport(true);
+        setOverScrollMode(OVER_SCROLL_IF_CONTENT_SCROLLS);
+        setBackgroundColor(0xffeeeeee);
+        column=new LinearLayout(c);
+        column.setOrientation(LinearLayout.VERTICAL);
+        addView(column,new FrameLayout.LayoutParams(-1,-2));
+    }
+    @Override protected void onAttachedToWindow(){
+        super.onAttachedToWindow();
+        ViewGroup parent=(ViewGroup)getParent();
+        int i=parent.indexOfChild(this)+1;
+        if(i<parent.getChildCount()){
+            punctuation=parent.getChildAt(i);
+            Local.rails.add(this);
+            render();
+        }
+    }
+    @Override protected void onDetachedFromWindow(){
+        Local.rails.remove(this);
+        restore();
+        punctuation=null;
+        super.onDetachedFromWindow();
+    }
+    void restore(){
+        if(replaced&&punctuation!=null)punctuation.setVisibility(previous);
+        replaced=false;
+        setVisibility(GONE);
+        column.removeAllViews();
+    }
+    private void item(String title,String describe,boolean selected,boolean tone,Runnable action){
+        TextView t=new TextView(getContext());
+        t.setGravity(Gravity.CENTER);t.setIncludeFontPadding(false);
+        t.setText(title);t.setContentDescription(describe);
+        t.setMaxLines(1);
+        t.setTextColor(selected?0xffffffff:0xff303834);
+        t.setSelected(selected);
+        t.setAutoSizeTextTypeUniformWithConfiguration(8,tone?23:16,1,TypedValue.COMPLEX_UNIT_SP);
+        StateListDrawable bg=new StateListDrawable();
+        bg.addState(new int[]{android.R.attr.state_pressed},new ColorDrawable(0xffb5d8ce));
+        bg.addState(new int[]{},new ColorDrawable(selected?0xff13695d:0xfff2f2f2));
+        t.setBackground(bg);
+        t.setOnClickListener(v->action.run());
+        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,Local.dp(getContext(),tone?31:43),1f);
+        p.bottomMargin=1;
+        column.addView(t,p);
+    }
+    void render(){
+        if(punctuation==null)return;
+        String s=Local.input;
+        if(!Local.enabled||Local.alpha||s.isEmpty()){restore();return;}
+        if(!replaced)previous=punctuation.getVisibility();
+        replaced=true;punctuation.setVisibility(GONE);
+        setVisibility(VISIBLE);column.removeAllViews();scrollTo(0,0);
+        if(!Local.readings.isEmpty()){
+            for(String sound:Local.readings){
+                item(sound,"選讀音 "+sound,false,false,()->{
+                    if(Local.input.equals(s))Local.chooseReading(sound);
+                });
+            }
+        }
+        // Keep tones reachable with a vertical swipe even without a reading lock.
+        if(!Local.readings.isEmpty()){
+            View divider=new View(getContext());
+            divider.setBackgroundColor(0xffa6bcb6);
+            column.addView(divider,-1,Local.dp(getContext(),1));
+        }
+        {
+            int b=Reading.end(s,Reading.start(s));
+            String[] names={"一聲","二聲","三聲","四聲","輕聲"};
+            for(int i=0;i<5;i++){
+                char mark=ZhuyinEngine.TONES.charAt(i);
+                item(String.valueOf(mark),names[i],b<s.length()&&s.charAt(b)==mark,true,()->{
+                    if(Local.input.equals(s))Local.setTone(mark);
+                });
+            }
+        }
+    }
+}

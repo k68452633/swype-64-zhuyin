@@ -1,0 +1,10 @@
+----------
+1. WARNING in stage305/app/src/main/java/tw/nine/Options.java (at line 84)
+	android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE|
+	                                        ^^^^^^^^^^^^^^^^^^^^^^^^
+The field WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE is deprecated
+----------
+1 problem (1 warning)
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Signer #1 certificate SHA-256 digest: bf8c41458c613822683b959508238eb2a79bd353daf691a413144a3817a2cc8e

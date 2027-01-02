@@ -1,0 +1,66 @@
+JUnit version 4.13.2
+.Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+V30.4: version label and prediction switch default/persistence OK
+V30.4: settings all 15 entries, save, reload, cancel and clear OK
+V29.5: default, menu selection and persistence OK
+V29.2: tone size range, step buttons, reset and persistence OK
+History through content URI, confirmation, rejected invalid import and settings OK
+host package=tw.nine.modern
+keyboard 1080x762 toolbar 126
+V30.3: all three layouts, select-all toolbar, copy/clipboard, unchanged text and selection, stale action and restored buttons OK
+V30.1: select-all → simplified → collapsed selection; unchanged text, multiline, emoji, stale action and cancellation OK
+V29.3: select all from three cursor positions, multiline, empty and unsupported editors OK
+V30.2: Z/z has no smiley hint or long press; uppercase, normal entry and X alternate preserved
+V30.4: 15 shortcut hints, exact short and long presses, real hold release, settings refresh and stale key protection OK
+V30.2: numeric right column delete, picker text, microphone, Enter; picker action OK
+Undo: tone, partial, stale cursor, expiry and contextual ranking on/off OK
+V23: 86154 + 06, partial reading, grid, backspace, candidate tap, undo and extended space commit OK
+Tone ˉ size 78.0px bounds 151x113
+Tone ˊ size 78.0px bounds 151x113
+Tone ˇ size 78.0px bounds 151x113
+Tone ˋ size 78.0px bounds 151x114
+Tone ˙ size 78.0px bounds 151x114
+Five tone taps, single line and no overflow OK
+V29.2: 中En cycle, manual continuation, selected tone visible at 16/22/26/36 dp OK
+V29.4: Enter, tone, partial selection, field exit, hide, unbind, disabled guards, changed and detached editors OK
+V29.4: keyboard-only preview, candidate commit, undo and immediate disconnection OK
+V29.5: six cursor modes on previous-line tap, original and relocated composition OK
+V29.5: queued span removal, prefix fallback and selection-safe restore OK
+V29.5: lost span, offsets, changed text, expiry, selection, typing and field isolation OK
+.Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+V30.4: version label and prediction switch default/persistence OK
+V30.4: settings all 15 entries, save, reload, cancel and clear OK
+V29.5: default, menu selection and persistence OK
+V29.2: tone size range, step buttons, reset and persistence OK
+History through content URI, confirmation, rejected invalid import and settings OK
+host package=tw.nine.modern
+keyboard 1080x762 toolbar 126
+V30.3: all three layouts, select-all toolbar, copy/clipboard, unchanged text and selection, stale action and restored buttons OK
+V30.1: select-all → simplified → collapsed selection; unchanged text, multiline, emoji, stale action and cancellation OK
+V29.3: select all from three cursor positions, multiline, empty and unsupported editors OK
+V30.2: Z/z has no smiley hint or long press; uppercase, normal entry and X alternate preserved
+V30.4: 15 shortcut hints, exact short and long presses, real hold release, settings refresh and stale key protection OK
+V30.2: numeric right column delete, picker text, microphone, Enter; picker action OK
+Undo: tone, partial, stale cursor, expiry and contextual ranking on/off OK
+V23: 86154 + 06, partial reading, grid, backspace, candidate tap, undo and extended space commit OK
+Tone ˉ size 78.0px bounds 151x113
+Tone ˊ size 78.0px bounds 151x113
+Tone ˇ size 78.0px bounds 151x113
+Tone ˋ size 78.0px bounds 151x114
+Tone ˙ size 78.0px bounds 151x114
+Five tone taps, single line and no overflow OK
+V29.2: 中En cycle, manual continuation, selected tone visible at 16/22/26/36 dp OK
+V29.4: Enter, tone, partial selection, field exit, hide, unbind, disabled guards, changed and detached editors OK
+V29.4: keyboard-only preview, candidate commit, undo and immediate disconnection OK
+V29.5: six cursor modes on previous-line tap, original and relocated composition OK
+V29.5: queued span removal, prefix fallback and selection-safe restore OK
+V29.5: lost span, offsets, changed text, expiry, selection, typing and field isolation OK
+
+Time: 118.261
+
+OK (2 tests)
+

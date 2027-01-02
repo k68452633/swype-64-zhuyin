@@ -1,3 +1,0 @@
-cap-length input checked in 13 ms
-cap-length input checked in 2 ms
-INDEPENDENT ROUND 2 PASS: 382 real input cases, 1265 corrected candidates, 62 no-full rescues; recovered target 176/180 mutated lexicon words (top 6 cap); strict p95 1 ms, tolerance additional p95 3 ms (JVM)

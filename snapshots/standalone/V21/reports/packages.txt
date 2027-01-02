@@ -1,0 +1,5 @@
+V20 bf8c41458c613822683b959508238eb2a79bd353daf691a413144a3817a2cc8e
+Nine-Zhuyin-21-standalone.apk tw.nine.modern no ELF / no .so / one DEX / IME / VIBRATE only / API 26..target 35 / assets / signing / alignment OK
+SHA256 4bb8f0ad65e42022405674295cb08e3d69af3de453a086b7999c40b7f306ad2d cert bf8c41458c613822683b959508238eb2a79bd353daf691a413144a3817a2cc8e
+Nine-Zhuyin-21-upgrade.apk com.nuance.swype.oppo.nine no ELF / no .so / one DEX / IME / VIBRATE only / API 26..target 35 / assets / signing / alignment OK
+SHA256 dcbb1cf392ca35e2727aea1019863d4abd98c423872bcd5ad05b2b416efe0b29 cert bf8c41458c613822683b959508238eb2a79bd353daf691a413144a3817a2cc8e

@@ -1,0 +1,206 @@
+package tw.nine;
+
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.Reader;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+final class ZhuyinEngine {
+    static final String[] GROUPS = {
+        "ㄈㄌㄡㄖ", "ㄅㄉㄚ", "ㄍㄐㄞㄧ", "ㄓㄗㄢㄦ", "ㄆㄊㄛ",
+        "ㄎㄑㄟㄨ", "ㄔㄘㄣ", "ㄇㄋㄜㄝ", "ㄏㄒㄠㄩ", "ㄕㄙㄤㄥ"
+    };
+    static final String TONES = "ˉˊˇˋ˙";
+    static final int MAX_INPUT = 36;
+    private static final int MAX_CANDIDATES = 48;
+
+    static final class Choice {
+        final String word; String word(){return word;}
+        final String reading; String reading(){return reading;}
+        final int consumed; int consumed(){return consumed;}
+        Choice(String word, String reading, int consumed){this.word=word;this.reading=reading;this.consumed=consumed;}
+    }
+    private static final class Entry {
+        final String word;
+        final String reading;
+        final int score; int score(){return score;}
+        Entry(String word, String reading, int score){this.word=word;this.reading=reading;this.score=score;}
+    }
+    private static final class Path {
+        final String word;
+        final String reading;
+        final double score;
+        Path(String word, String reading, double score){this.word=word;this.reading=reading;this.score=score;}
+    }
+    private final Map<String, List<Entry>> entriesByCode = new HashMap<>();
+    private final Map<String, List<Entry>> personalByCode = new HashMap<>();
+    private final Map<String, List<Entry>> syllablesByPrefix = new HashMap<>();
+
+    ZhuyinEngine(Reader source) throws IOException {
+        try (BufferedReader lines = new BufferedReader(source)) {
+            String line;
+            while ((line = lines.readLine()) != null) {
+                String[] columns = line.split("\t", 3);
+                Entry entry = new Entry(columns[0], columns[2], Integer.parseInt(columns[1]));
+                String code = codeOf(entry.reading);
+                entriesByCode.computeIfAbsent(code, unused -> new ArrayList<>()).add(entry);
+                if (!entry.reading.contains(" ")) {
+                    for (int length = 1; length < code.length(); length++) {
+                        syllablesByPrefix.computeIfAbsent(code.substring(0, length),
+                                unused -> new ArrayList<>()).add(entry);
+                    }
+                }
+            }
+        }
+        Comparator<Entry> rank = Comparator.comparingInt(Entry::score).reversed();
+        entriesByCode.values().forEach(entries -> entries.sort(rank));
+        syllablesByPrefix.values().forEach(entries -> entries.sort(rank));
+    }
+
+    void setPersonalEntries(List<PersonalDictionary.Entry> entries) {
+        personalByCode.clear();
+        for (PersonalDictionary.Entry entry : entries) {
+            personalByCode.computeIfAbsent(codeOf(entry.reading()), unused -> new ArrayList<>())
+                    .add(new Entry(entry.word(), entry.reading(), 0));
+        }
+    }
+
+    List<Choice> suggest(String input) {
+        if (input.isEmpty() || input.length() > MAX_INPUT) return Collections.emptyList();
+
+        StringBuilder code = new StringBuilder();
+        int[] offsets = new int[input.length() + 1];
+        for (int pos = 0; pos < input.length(); pos++) {
+            char token = input.charAt(pos);
+            if (TONES.indexOf(token) >= 0) {
+                offsets[code.length()] = pos + 1;
+            } else {
+                code.append(digitOf(token));
+                offsets[code.length()] = pos + 1;
+            }
+        }
+        if (code.length() == 0) return Collections.emptyList();
+
+        String digits = code.toString();
+        LinkedHashMap<String, Choice> results = new LinkedHashMap<>();
+        collect(results, personalByCode.get(digits), input, input.length(), false, MAX_CANDIDATES);
+        collect(results, entriesByCode.get(digits), input, input.length(), false, 20);
+
+        Path path = bestPath(digits, offsets, input);
+        if (path != null && results.size() < MAX_CANDIDATES) add(results, path.word, path.reading, input.length());
+
+        if (code.length() <= 2 && TONES.indexOf(input.charAt(input.length() - 1)) < 0) {
+            collect(results, syllablesByPrefix.get(digits), input, input.length(), true, 8);
+        }
+
+        collect(results, entriesByCode.get(digits), input, input.length(), false, 34);
+        for (int end = Math.min(code.length() - 1, 12);
+                end >= 1 && results.size() < MAX_CANDIDATES; end--) {
+            String prefixCode = digits.substring(0, end);
+            String prefixInput = input.substring(0, offsets[end]);
+            collect(results, personalByCode.get(prefixCode), prefixInput, offsets[end], false, 6);
+            collect(results, entriesByCode.get(prefixCode), prefixInput, offsets[end], false, 6);
+        }
+        return new ArrayList<>(results.values());
+    }
+
+    private Path bestPath(String code, int[] offsets, String input) {
+        Path[] best = new Path[code.length() + 1];
+        best[0] = new Path("", "", 0);
+        for (int start = 0; start < code.length(); start++) {
+            if (best[start] == null) continue;
+            for (int end = start + 1; end <= code.length() && end <= start + 24; end++) {
+                List<Entry> entries = entriesByCode.get(code.substring(start, end));
+                if (entries == null) continue;
+                String part = input.substring(offsets[start], offsets[end]);
+                for (Entry entry : entries) {
+                    if (!matches(part, entry.reading, false)) continue;
+                    double score = best[start].score - 1200
+                            + (entry.score * 0.25) + 450 * entry.word.codePointCount(0, entry.word.length());
+                    if (best[end] == null || score > best[end].score) {
+                        best[end] = new Path(best[start].word + entry.word,
+                                (best[start].reading + " " + entry.reading).trim(), score);
+                    }
+                    break;
+                }
+            }
+        }
+        return best[code.length()];
+    }
+
+    private static void collect(Map<String, Choice> results, List<Entry> entries, String input,
+                                int consumed, boolean prefix, int limit) {
+        if (entries == null) return;
+        int added = 0;
+        for (Entry entry : entries) {
+            if (results.size() >= MAX_CANDIDATES) break;
+            if (matches(input, entry.reading, prefix)
+                    && add(results, entry.word, entry.reading, consumed)
+                    && ++added >= limit) break;
+        }
+    }
+
+    private static boolean add(Map<String, Choice> results, String word, String reading, int consumed) {
+        return results.putIfAbsent(word + "\t" + consumed, new Choice(word, reading, consumed)) == null;
+    }
+
+    static boolean matches(String input, String reading, boolean prefix) {
+        int offset = 0;
+        for (int i = 0; i < reading.length(); i++) {
+            char expected = reading.charAt(i);
+            if (expected == ' ') continue;
+            if (expected >= '1' && expected <= '5') {
+                if (offset < input.length() && TONES.indexOf(input.charAt(offset)) >= 0) {
+                    if (input.charAt(offset) != TONES.charAt(expected - '1')) return false;
+                    offset++;
+                }
+            } else {
+                if (offset == input.length()) return prefix;
+                char actual = input.charAt(offset++);
+                if (actual != expected && actual != digitOf(expected)) return false;
+            }
+        }
+        return offset == input.length();
+    }
+
+    static String symbolsForSingleKey(CharSequence input) {
+        if (input.length() != 1) return "";
+        char token = input.charAt(0);
+        return token >= '0' && token <= '9' ? GROUPS[token - '0'] : "";
+    }
+
+    static String displayReading(String reading) {
+        StringBuilder result = new StringBuilder();
+        for (int i = 0; i < reading.length(); i++) {
+            char c = reading.charAt(i);
+            if (c < '1' || c > '5') result.append(c);
+            else if (c != '1') result.append(TONES.charAt(c - '1'));
+        }
+        return result.toString();
+    }
+
+    private static String codeOf(String reading) {
+        StringBuilder code = new StringBuilder();
+        for (int i = 0; i < reading.length(); i++) {
+            char digit = digitOf(reading.charAt(i));
+            if (digit != 0 && (reading.charAt(i) < '0' || reading.charAt(i) > '9')) {
+                code.append(digit);
+            }
+        }
+        return code.toString();
+    }
+
+    private static char digitOf(char symbol) {
+        if (symbol >= '0' && symbol <= '9') return symbol;
+        for (int i = 0; i < GROUPS.length; i++) {
+            if (GROUPS[i].indexOf(symbol) >= 0) return (char) ('0' + i);
+        }
+        return 0;
+    }
+}

@@ -1,0 +1,75 @@
+----------
+1. WARNING in /workspace/scratch/03763933ddc4/Test.java (at line 4)
+	private Test mChineseInput=this;
+	             ^^^^^^^^^^^^^
+The value of the field Test.mChineseInput is not used
+----------
+----------
+2. WARNING in /workspace/scratch/03763933ddc4/FifteenTest.java (at line 12)
+	check(CandidatePanel.COLS==4&&CandidatePanel.LINES==5);
+	      ^^^^^^^^^^^^^^^^^^^^^^
+Comparing identical expressions
+----------
+3. WARNING in /workspace/scratch/03763933ddc4/FifteenTest.java (at line 12)
+	check(CandidatePanel.COLS==4&&CandidatePanel.LINES==5);
+	                              ^^^^^^^^^^^^^^^^^^^^^^^
+Comparing identical expressions
+----------
+3 problems (3 warnings)
+tap, cancel, bounds, pointer sequences OK
+10 groups, continuation, zh/en export OK
+72ˇ88ˇ matched 你好
+10 groups, backspace, dictionary round trip, synthetic native stack and truncation OK
+Reading filter / all five tones / reselect / backspace / multi-syllable / personal dictionary OK
+1397 distinct single-syllable readings in packaged lexicon OK
+7 -> ㄜ
+72 -> ㄋㄧ
+728 -> ㄋㄧㄠ
+7288 -> ㄋㄧ_ㄏㄠ
+composition, tones, candidate replacement, partial commits, deletion, field flags and QWERTY checks OK
+Numeric layout: 4 rows, 10 digits plus * and # aligned, return key and all actions OK. Voice locale ranking, stale token and password guards OK.
+Shift OK: single, double, continuous, unlock, interrupted, slow, boundary, reset.
+110 codes, 5 widths, original rank, word-only candidates, partial consumption, tones, personal dictionary OK. 05: 48 -> 594
+37 glyphs, 120 strip geometries, edge release, cancel, both symbol pages and bidirectional cursor gestures OK.
+Learning: two taps, recency, reloading, filters, rare choices, protected fields, pause/reset and bound OK.
+Backspace: short, hold, cancel, lost editor, no extra release, number 8 and composition OK
+100 language/numeric toolbar cycles, 800 extra taps ignored OK
+14 OK: ㄉㄥ_ㄉㄥ_ㄉㄜ -> 棒 + 棒 + 的 -> 棒棒的 ➕ -> TSV -> 棒棒的 first after reload. Filters, explicit choice, expiry, dismiss, duplicates and history OK
+15 OK: 4 columns, 5 rows in portrait, long words, right close rail, 6918 preview positions, both cases, both symbol pages, controls and protected fields
+Chinese 22994 heads. 早上 -> [的, 起床, 在, 九點, 七點, 八點] -> 起床 -> 了
+English 82774 words. 16 corrections, raw input, space, fallback, cursor, protected fields and stale editor OK
+
+Integrated: Chinese chained taps, stale events, English worker result order, correction, space, backspace, cursor change and password OK
+
+17 OK: ㄉㄜ -> 𢔨 𢔶, ㄉㄨㄢ -> 段. Normal and expanded candidate order preserved.
+Paste OK: three modes, single read on tap, multiline, spaces, tabs, supplementary characters, emoji, empty/non-text, composing, editor switch and denied access.
+
+overlap=-1ms reverseLift=false correct=100/100
+overlap=1ms reverseLift=false correct=100/100
+overlap=1ms reverseLift=true correct=100/100
+overlap=10ms reverseLift=false correct=100/100
+overlap=10ms reverseLift=true correct=100/100
+overlap=30ms reverseLift=false correct=100/100
+overlap=30ms reverseLift=true correct=100/100
+overlap=60ms reverseLift=false correct=100/100
+overlap=60ms reverseLift=true correct=100/100
+Total pairs 900/900
+7+2 -> 72
+7288 chain -> 7288 / 你好
+Cancel, 3 IDs, reordering, ID reuse, outside release, space, active swipe and reset OK.
+
+Verified packaged DEX: contact observer path removed, close handler and manual dictionary APIs retained
+33 cross-dex static method signatures verified
+No calls to common_getKeyIndexByTap across packaged DEX files
+Packaged hit testing: 720 center, edge and corner checks, plus hidden, empty and null keys OK
+ReadingRail packaged and connected to the reading filter, tones and original punctuation list
+Press, drag and release across all keys, portrait scale, input connection, Jade assets OK
+Signed APK: independent mic, picker, four-row digits, voice IME and system activity verified.
+English live Shift toggle, caps artwork, expandable candidate list, selection and left rail verified in packaged DEX.
+Signed v17: phone/tablet hints, 37 hold symbols, swipe paths, page toggle, learning and controls OK
+Signed v17: repeat in both event paths, voice transcript bound to scrollable TextView, cancel, mode and popup checks OK
+Signed v17: pointer ID dispatch, ordered send, no delay in overlap queue, no replay stubs in app OK
+Signed v17: manual choices, plus, dictionary write, prefix picker and personal priority verified
+Signed v17: 39 ordered punctuation items, secondary label suppression, candidate colors/dividers, four columns, close rail and key preview OK
+Signed v17: English bottom row, Chinese voice, predictions, local dictionary files, English replacement and offline manifest OK.
+17: 775 rare glyphs covered. U+22528 and U+22536 rasterized separately at 23/42/80px. Rail, picker and paste paths OK.

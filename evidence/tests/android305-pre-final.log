@@ -1,0 +1,56 @@
+JUnit version 4.13.2
+.Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+V30.5: version label and prediction switch default/persistence OK
+V30.4: settings all 15 entries, save, reload, cancel and clear OK
+V29.5: default, menu selection and persistence OK
+V29.2: tone size range, step buttons, reset and persistence OK
+History through content URI, confirmation, rejected invalid import and settings OK
+host package=tw.nine.modern
+keyboard 1080x762 toolbar 126
+V30.3: all three layouts, select-all toolbar, copy/clipboard, unchanged text and selection, stale action and restored buttons OK
+V30.1: select-all → simplified → collapsed selection; unchanged text, multiline, emoji, stale action and cancellation OK
+V30.5: manual selection all modes, reverse/multiline/emoji, drag handles, copy, partial conversion, absolute cursor, offset, stale and private field protection OK
+V29.3: select all from three cursor positions, multiline, empty and unsupported editors OK
+V30.2: Z/z has no smiley hint or long press; uppercase, normal entry and X alternate preserved
+E.Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+V30.5: version label and prediction switch default/persistence OK
+V30.4: settings all 15 entries, save, reload, cancel and clear OK
+V29.5: default, menu selection and persistence OK
+V29.2: tone size range, step buttons, reset and persistence OK
+History through content URI, confirmation, rejected invalid import and settings OK
+host package=tw.nine.modern
+keyboard 1080x762 toolbar 126
+V30.3: all three layouts, select-all toolbar, copy/clipboard, unchanged text and selection, stale action and restored buttons OK
+V30.1: select-all → simplified → collapsed selection; unchanged text, multiline, emoji, stale action and cancellation OK
+V30.5: manual selection all modes, reverse/multiline/emoji, drag handles, copy, partial conversion, absolute cursor, offset, stale and private field protection OK
+V29.3: select all from three cursor positions, multiline, empty and unsupported editors OK
+V30.2: Z/z has no smiley hint or long press; uppercase, normal entry and X alternate preserved
+E
+Time: 81.003
+There were 2 failures:
+1) keyboard[33](tw.nine.AndroidBoardTest)
+java.lang.AssertionError: expected:<DIGITS> but was:<ZHUYIN>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:120)
+	at org.junit.Assert.assertEquals(Assert.java:146)
+	at tw.nine.AndroidBoardTest.numberShortcuts(AndroidBoardTest.java:85)
+	at tw.nine.AndroidBoardTest.keyboard(AndroidBoardTest.java:700)
+	Suppressed: org.robolectric.android.internal.AndroidTestEnvironment$UnExecutedRunnablesException: Main looper has queued unexecuted runnables. This might be the cause of the test failure. You might need a shadowOf(Looper.getMainLooper()).idle() call.
+2) keyboard(tw.nine.AndroidBoardTest)
+java.lang.AssertionError: expected:<DIGITS> but was:<ZHUYIN>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:120)
+	at org.junit.Assert.assertEquals(Assert.java:146)
+	at tw.nine.AndroidBoardTest.numberShortcuts(AndroidBoardTest.java:85)
+	at tw.nine.AndroidBoardTest.keyboard(AndroidBoardTest.java:700)
+	Suppressed: org.robolectric.android.internal.AndroidTestEnvironment$UnExecutedRunnablesException: Main looper has queued unexecuted runnables. This might be the cause of the test failure. You might need a shadowOf(Looper.getMainLooper()).idle() call.
+
+FAILURES!!!
+Tests run: 2,  Failures: 2
+

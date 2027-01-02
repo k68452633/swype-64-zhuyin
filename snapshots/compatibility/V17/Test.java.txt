@@ -1,0 +1,30 @@
+package tw.nine;
+public class Test {
+ public int getKeyCount(){return n;}
+ private Test mChineseInput=this;
+ public boolean isSymbolPageShown(){return false;}
+ int n=0;
+ public int udbCount(){return 2;}
+ public boolean udbGetNext(int i,StringBuilder a,StringBuilder b){a.setLength(0);b.setLength(0);a.append(i==0?"你好":"台灣");b.append(i);return true;}
+ public boolean dlmGetNext(StringBuilder a){if(a.length()>0)return false;a.append("Swype");return true;}
+ public static void main(String[] args)throws Exception{
+  Tap.Gate g=new Tap.Gate();
+  for(int id=0;id<32;id++){
+   if(g.accept(0,id,true)||g.accept(2,id,true)||!g.accept(1,id,true)||g.accept(1,id,true))throw new Error("tap");
+   if(g.accept(0,id,true)||g.accept(3,id,true)||g.accept(1,id,true))throw new Error("cancel");
+   if(g.accept(0,id,true)||g.accept(1,id,false)||g.accept(0,id,false)||g.accept(1,id,true))throw new Error("bounds");
+   if(g.accept(0,id,true)||g.accept(5,id+1,true)||g.accept(6,id+1,true)||!g.accept(1,id,true))throw new Error("secondary");
+   if(g.accept(0,id,true)||g.accept(5,id+1,true)||!g.accept(6,id,true)||g.accept(1,id+1,true))throw new Error("primary");
+  }
+  System.out.println("tap, cancel, bounds, pointer sequences OK");
+  Test t=new Test();Bar.start(t);
+  for(int i=0;i<10;i++){
+   t.n=0;Bar.key(t,48+i,null);
+   if(!Bar.shown.equals(Bar.groups[i]))throw new Error();
+   t.n=1;Bar.key(t,48+i,null);
+   if(!Bar.shown.isEmpty())throw new Error();
+  }
+  if(!Bar.snapshot(t,true).toString().equals("[你好\t0, 台灣\t1]")||!Bar.snapshot(t,false).toString().equals("[Swype]"))throw new Error();
+  System.out.println("10 groups, continuation, zh/en export OK");
+ }
+}

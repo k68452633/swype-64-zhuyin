@@ -1,0 +1,6 @@
+The bundled lexicon is adapted from the Chewing dictionary data, word.csv and tsi.csv.
+Copyright (c) 2025 libchewing Core Team.
+The original and adapted dictionary data are distributed under LGPL-2.1-or-later.
+The source package includes the upstream CSV files and the conversion script.
+Upstream: https://codeberg.org/chewing/libchewing-data
+Mirror: https://github.com/chewing/libchewing-data

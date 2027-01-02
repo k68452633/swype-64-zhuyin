@@ -1,0 +1,60 @@
+----------
+1. WARNING in tests/FifteenTest.java (at line 12)
+	check(CandidatePanel.COLS==4&&CandidatePanel.LINES==5);
+	      ^^^^^^^^^^^^^^^^^^^^^^
+Comparing identical expressions
+----------
+2. WARNING in tests/FifteenTest.java (at line 12)
+	check(CandidatePanel.COLS==4&&CandidatePanel.LINES==5);
+	                              ^^^^^^^^^^^^^^^^^^^^^^^
+Comparing identical expressions
+----------
+2 problems (2 warnings)
+37 glyphs, 120 strip geometries, edge release, cancel, both symbol pages and bidirectional cursor gestures OK.
+Learning: two taps, recency, reloading, filters, rare choices, protected fields, pause/reset and bound OK.
+7 -> ㄜ
+72 -> ㄋㄧ
+728 -> ㄋㄧㄠ
+7288 -> ㄋㄧ_ㄏㄠ
+composition, tones, candidate replacement, partial commits, deletion, field flags and QWERTY checks OK
+15 OK: 4 columns, 5 rows in portrait, long words, right close rail, 6918 preview positions, both cases, both symbol pages, controls and protected fields
+14 OK: ㄉㄥ_ㄉㄥ_ㄉㄜ -> 棒 + 棒 + 的 -> 棒棒的 ➕ -> TSV -> 棒棒的 first after reload. Filters, explicit choice, expiry, dismiss, duplicates and history OK
+Geometry OK: 35 viewports, 2800 cell corners, clipping, height limits.
+V25 limit: warn at 6 left / 35 / 36 / 37 ignored+notice / tail tone / backspace / partial choose OK
+V28 marks: move top/up/down/bottom / encode+merge / dedupe+fallback OK
+03 default 蘭 / after 吃 飯
+21 OK: context-specific ranking, tone filtering, learning rollback at capacity, backup restore, malformed, oversized and single-byte changes.
+Numeric layout: 4 rows, 10 digits plus * and # aligned, return key and all actions OK. Voice locale ranking, stale token and password guards OK.
+72ˇ88ˇ matched 你好
+10 key groups and dictionary reload OK
+Selected phrase fixtures: 116 V22 first 60, V23 first 113 / top three 114
+Developer JVM, warm decoder only. 2601 key prefixes, median 147 us, p95 3647 us.
+V27 pin+forget: reading pin / 4th tone isolation / personal priority / .n9learn round-trip / unpin / targeted forget OK
+V26 quality: 你知道嗎 #1 / 好多人 #2 / 再一次 #4 (資金 #1) / holdout top1=13/30 top3=17/30 / Theme light+dark+system OK
+153 / 短 rank on fresh history: 4 -> 2 -> 1 after choosing ㄉㄨㄢˇ twice. ㄉㄨㄢˋ excludes 短. All five tones share a key, and different digit sequences are separate.
+Reading filter / all five tones / reselect / backspace / multi-syllable / personal dictionary OK
+1392 distinct single-syllable readings in packaged lexicon OK
+Chinese 22994 heads. 早上 -> [的, 起床, 在, 九點, 七點, 八點] -> 起床 -> 了
+English 82774 words. 16 corrections, raw input, space, fallback, cursor, protected fields and stale editor OK
+19 layout math with desktop font: 5 widths x 3 text scales. Example and add key fit, 254 wide letters reach the end, short prefix preserves suggestion room.
+Shift OK: single, double, continuous, unlock, interrupted, slow, boundary, reset.
+110 codes, 5 widths, original rank, word-only candidates, partial consumption, tones, personal dictionary OK. 05: 48 -> 575
+Backspace: short, hold, cancel, lost editor, no extra release, number 8 and composition OK
+100 language/numeric toolbar cycles, 800 extra taps ignored OK
+overlap=-1ms reverseLift=false correct=100/100
+overlap=1ms reverseLift=false correct=100/100
+overlap=1ms reverseLift=true correct=100/100
+overlap=10ms reverseLift=false correct=100/100
+overlap=10ms reverseLift=true correct=100/100
+overlap=30ms reverseLift=false correct=100/100
+overlap=30ms reverseLift=true correct=100/100
+overlap=60ms reverseLift=false correct=100/100
+overlap=60ms reverseLift=true correct=100/100
+Total pairs 900/900
+7+2 -> 72
+7288 chain -> 7288 / 你好
+Cancel, 3 IDs, reordering, ID reuse, outside release, space, active swipe and reset OK.
+Integrated: Chinese chained taps, stale events, English worker result order, correction, space, backspace, cursor change and password OK
+17 OK: ㄉㄜ filtered, ㄉㄨㄢ -> 段. Normal and expanded candidate order preserved.
+Paste OK: three modes, single read on tap, multiline, spaces, tabs, supplementary characters, emoji, empty/non-text, composing, editor switch and denied access.
+18 OK: cross-layout draft, explicit add, deduplication, real TSV file reload, prefix in 4 field types, no double insert, edit/delete/import, stale events, privacy guards, excluded characters and Chinese personal ranking.

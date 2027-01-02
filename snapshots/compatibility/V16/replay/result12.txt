@@ -1,0 +1,12 @@
+overlap=-1ms reverseLift=false correct=100/100
+overlap=1ms reverseLift=false correct=0/100
+overlap=1ms reverseLift=true correct=0/100
+overlap=10ms reverseLift=false correct=0/100
+overlap=10ms reverseLift=true correct=0/100
+overlap=30ms reverseLift=false correct=0/100
+overlap=30ms reverseLift=true correct=0/100
+overlap=60ms reverseLift=false correct=0/100
+overlap=60ms reverseLift=true correct=0/100
+Total pairs 100/900
+7+2 -> 7
+7288 chain -> 7 / 我
