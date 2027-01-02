@@ -59,6 +59,8 @@ Robolectric 測試用 Android 13／15 模擬系統與 APK 資源，不等同真�
 
 - [版本變更紀錄](CHANGELOG.md)：逐版功能變更與歷史設定。
 - [開發歷程](docs/DEVELOPMENT_HISTORY.md)：初期限制、64 位元重建、設計取捨與穩定版。
+- [開發歷史復原與缺失報告](docs/RECOVERY_REPORT.md)：30 組歷史快照、59 個 APK 清冊與尚未找回的版本。
+- [逐版歷史原始碼封存](https://github.com/k68452633/swype-64-zhuyin/tree/history/recovered)：獨立分支，不影響最新版。
 - [測試紀錄](reports/README.md)：分版本測試結果與 V33.4 APK 檢核。
 - [後續規劃](ROADMAP.md)：目前維護狀態。
 
