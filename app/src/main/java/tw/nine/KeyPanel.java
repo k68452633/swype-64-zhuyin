@@ -62,9 +62,9 @@ final class KeyPanel {
  }
  static final String[][] NUMBERS={
   {",","1","2","3","delete"},
-  {".","4","5","6","切換"},
+  {"-","4","5","6","切換"},
   {"☺","7","8","9","mic"},
-  {"中","*","0","#","enter"}
+  {"中","%","0",".","enter"}
  };
  static final int[] NUM_WIDTHS={23,21,21,21,14}, LAST_WIDTHS={23,21,21,21,14};
  static void numberKey(String id){

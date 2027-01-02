@@ -5,7 +5,7 @@ public class NineTest {
  public static void main(String[] unused){
   String[][] rows=KeyPanel.NUMBERS;
   check(rows.length==4);
-  String[] expected={",123delete",".456切換","☺789mic","中*0#enter"};
+  String[] expected={",123delete","-456切換","☺789mic","中%0.enter"};
   for(int i=0;i<rows.length;i++){
    check(String.join("",rows[i]).equals(expected[i]));
    int[] widths=i==3?KeyPanel.LAST_WIDTHS:KeyPanel.NUM_WIDTHS;
@@ -23,6 +23,6 @@ public class NineTest {
   check(Voice.rank("voice","zh-Hant-TW","zh-TW")>Voice.rank("voice","zh_CN","zh-TW"));
   check(Voice.rank("voice","en_US","en-US")>Voice.rank("voice","zh_TW","en-US"));
   check(!Voice.ready());Voice.clear();check(!Voice.current(Voice.serial-1));
-  System.out.println("Numeric layout: 4 rows, 10 digits plus * and # aligned, return key and all actions OK. Voice locale ranking, stale token and password guards OK.");
+  System.out.println("Numeric layout: 4 rows, 10 digits plus comma, minus, percent and decimal aligned, return key and all actions OK. Voice locale ranking, stale token and password guards OK.");
  }
 }

@@ -1,13 +1,13 @@
-# Swype 64 位元版｜九鍵注音 V33.4
+# Swype 64 位元版｜九鍵注音 V33.5
 
 這是一套以個人使用習慣為主的 Android 九鍵注音輸入法。從舊版相容性測試逐步發展為獨立的 Java Android IME，保留熟悉的九鍵輸入方式，並加入本機詞庫、個人化排序與快捷操作。
 
-**目前穩定版：V33.4（2027-01-01）**。使用者已回報日常功能正常，暫停新增功能，以穩定使用為主。
+**最新版本：V33.5（2027-01-02）**。調整數字九鍵符號排列；V33.4 已由使用者確認穩定，V33.5 待真機回報。
 
 | 項目 | 內容 |
 |---|---|
 | 套件 | `tw.nine.modern` |
-| 版本碼 | 1081661 |
+| 版本碼 | 1081662 |
 | Android | 最低 API 26，目標 API 35 |
 | 執行方式 | Java / DEX；不依賴原版 32 位元原生引擎或 .so |
 | 權限 | VIBRATE；語音由系統辨識服務處理 |
@@ -16,7 +16,7 @@
 
 - 九鍵注音、聲調篩選、長詞選字、候選展開、智慧聲調容錯（精確候選優先）。
 - 個人詞典搜尋、讀音優先／忘記排序、20,000 筆學習統計與學習容量顯示；自動連續詞組累積兩次可加入候選。
-- 英文 QWERTY、拼字輔助、數字九鍵與符號頁；數字長按常用詞與自訂顯示縮寫。
+- 英文 QWERTY、拼字輔助、數字九鍵與符號頁；數字長按常用詞與自訂顯示縮寫；常用符號為逗號、負號、百分比、小數點。
 - 長按注音 ABC、英文逗號、數字笑臉、符號笑臉，開啟同一 5×3 Emoji 滑選面板。可在設定編輯與拖曳排序；組合 Emoji 可一次退格刪除。
 - 標點欄與設定支援直接長按拖曳排序；中文後快速雙擊空格輸入句號。
 - 全選／手動反白後繁轉簡、複製、剪貼簿歷史搜尋與釘選、語音直接輸入。
@@ -43,7 +43,7 @@ bash build.sh standalone
 python3 tests/verify.py
 ```
 
-輸出 `Swype-64-V33.4.apk`。若有 V33.3 APK，可執行 `python3 tests/verify.py /path/to/Swype-64-V33.3.apk` 核對升級簽章與資源。
+輸出 `Swype-64-V33.5.apk`。若有 V33.4 APK，可執行 `python3 tests/verify.py /path/to/Swype-64-V33.4.apk` 核對升級簽章與資源。
 
 Windows 可參考 `build-win.ps1`。測試方式：
 
@@ -61,7 +61,7 @@ Robolectric 測試用 Android 13／15 模擬系統與 APK 資源，不等同真�
 - [開發歷程](docs/DEVELOPMENT_HISTORY.md)：初期限制、64 位元重建、設計取捨與穩定版。
 - [開發歷史復原與缺失報告](docs/RECOVERY_REPORT.md)：30 組歷史快照、59 個 APK 清冊與尚未找回的版本。
 - [逐版歷史原始碼封存](https://github.com/k68452633/swype-64-zhuyin/tree/history/recovered)：獨立分支，不影響最新版。
-- [測試紀錄](reports/README.md)：分版本測試結果與 V33.4 APK 檢核。
+- [測試紀錄](reports/README.md)：分版本測試結果與 V33.5 APK 檢核。
 - [後續規劃](ROADMAP.md)：目前維護狀態。
 
 內建離線詞庫來源及授權見 `app/src/main/assets/DICTIONARY-NOTICE.txt`、`COPYING-LGPL-2.1.txt`、`Tatoeba-credits.txt`、`prediction-notices.txt` 及 `data/model16/SOURCES.md`。舊版圖樣沿用原專案資源，不聲稱擁有第三方資源授權；本次不新增舊版 APK、原生程式或第三方圖樣。Swype 名稱與相關商標權利歸其權利人。

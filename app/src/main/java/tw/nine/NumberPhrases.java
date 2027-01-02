@@ -6,8 +6,10 @@ import java.util.Arrays;
 
 /** Full output and optional short display names are stored separately. */
 final class NumberPhrases {
- // Keep the 15-slot wire layout for v1–v4 backup compatibility; ? is retired.
- static final String KEYS=",123.456?789*0#";
+ // Keep the original 15-slot wire/storage order for all backups and upgrades.
+ // Old * and # shortcuts are now available on % and -; decimal retains its own shortcut.
+ static final String KEYS=",123.456?789%0-";
+ private static final String STORAGE_KEYS=",123.456?789*0#";
  static boolean active(String key){return !key.equals("?")&&key.length()==1&&KEYS.indexOf(key)>=0;}
  private static final String PREF="nine-number-phrases";
  static String[] values(Context context){return read(context,"");}
@@ -15,7 +17,7 @@ final class NumberPhrases {
  private static String[] read(Context context,String prefix){
   SharedPreferences prefs=context.getSharedPreferences(PREF,Context.MODE_PRIVATE);
   String[] result=new String[KEYS.length()];
-  for(int i=0;i<result.length;i++)result[i]=active(KEYS.substring(i,i+1))?prefs.getString(prefix+KEYS.substring(i,i+1),""):"";
+  for(int i=0;i<result.length;i++)result[i]=active(KEYS.substring(i,i+1))?prefs.getString(prefix+STORAGE_KEYS.substring(i,i+1),""):"";
   return result;
  }
  static String[] snapshot(Context context){
@@ -36,8 +38,9 @@ final class NumberPhrases {
   for(int i=0;i<values.length;i++){
    String key=KEYS.substring(i,i+1);
    if(active(key)&&!values[i].isEmpty()){
-    edit.putString(key,values[i]);
-    if(!aliases[i].isEmpty())edit.putString("alias/"+key,aliases[i]);
+    String storage=STORAGE_KEYS.substring(i,i+1);
+    edit.putString(storage,values[i]);
+    if(!aliases[i].isEmpty())edit.putString("alias/"+storage,aliases[i]);
    }
   }
   return edit;

@@ -52,7 +52,8 @@ public class V331Test{
   LinearLayout bottom=(LinearLayout)Local.panel.getChildAt(3);
   assertEquals(5,bottom.getChildCount());assertEquals(23f,((LinearLayout.LayoutParams)AndroidBoardTest.numberButton(Local.panel,"中").getLayoutParams()).weight,0f);
   assertEquals("中",((TextView)((FrameLayout)bottom.getChildAt(0)).getChildAt(0)).getText().toString());
-  assertEquals("*",((TextView)((FrameLayout)bottom.getChildAt(1)).getChildAt(0)).getText().toString());
+  assertEquals("%",((TextView)((FrameLayout)bottom.getChildAt(1)).getChildAt(0)).getText().toString());
+  assertEquals(".",((TextView)((FrameLayout)bottom.getChildAt(3)).getChildAt(0)).getText().toString());
   assertEquals("前往",zh.getText().toString());assertEquals(zh.getAutoSizeMinTextSize(),num.getAutoSizeMinTextSize());assertEquals(zh.getAutoSizeMaxTextSize(),num.getAutoSizeMaxTextSize());
   Local.dismiss();AndroidBoardTest.layout(root);
   MarkDrag rail=find(board);assertNotNull(rail);assertTrue(rail.rail);assertEquals(39,rail.cells.size());

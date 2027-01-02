@@ -42,7 +42,7 @@ if [[ ${BUILD_TEST_ONLY:-0} == 1 ]]; then
   echo "Internal unsigned test build ready"
   exit 0
 fi
-apk="Swype-64-V33.4.apk"
+apk="Swype-64-V33.5.apk"
 "$TOOLS/apksigner" sign --ks "$KS" --ks-pass "file:$PASSFILE" --out "$apk" "$out/aligned.apk"
 "$TOOLS/apksigner" verify --verbose --print-certs "$apk" |grep -E 'Verified using v[23] scheme|certificate SHA-256'
 "$TOOLS/zipalign" -c 4 "$apk"

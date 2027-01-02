@@ -1,4 +1,4 @@
-"""Run after building standalone APK. Optional argument: path to V33.3 for upgrade checks."""
+"""Run after building standalone APK. Optional argument: path to V33.4 for upgrade checks."""
 import os, re, sys, hashlib, subprocess, zipfile
 from pathlib import Path
 tools=Path(os.environ.get("TOOLS","../android-15")).resolve()
@@ -14,15 +14,15 @@ old=None
 if len(sys.argv)>1:
     old=sys.argv[1]
     prev=command("aapt2","dump","badging",old)
-    assert "name='tw.nine.modern'" in prev and "versionCode='1081660'" in prev
-    print("V33.3",certificate(old))
+    assert "name='tw.nine.modern'" in prev and "versionCode='1081661'" in prev
+    print("V33.4",certificate(old))
 common=None
 for variant,package in [("standalone","tw.nine.modern")]:
-    apk=Path("Swype-64-V33.4.apk")
+    apk=Path("Swype-64-V33.5.apk")
     cert=certificate(apk)
     props=command("aapt2","dump","badging",apk)
-    assert "name='"+package+"'" in props and "versionCode='1081661'" in props
-    assert "versionName='33.4'" in props
+    assert "name='"+package+"'" in props and "versionCode='1081662'" in props
+    assert "versionName='33.5'" in props
     assert "targetSdkVersion:'35'" in props and "minSdkVersion:'26'" in props
     assert "provides-component:'ime'" in props and "native-code:" not in props
     xml=command("aapt2","dump","xmltree","--file","AndroidManifest.xml",apk)

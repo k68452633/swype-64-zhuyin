@@ -72,6 +72,23 @@ public class AndroidBoardTest{
  static void numberShortcuts(Service s,EditText editor,LinearLayout root,View anchor)throws Exception{
   String original=value(editor);
   LinearLayout panel=Local.panel;
+  String[][] expected={{",","1","2","3","delete"},{"-","4","5","6","切換"},{"☺","7","8","9","mic"},{"中","%","0",".","enter"}};
+  assertTrue(java.util.Arrays.deepEquals(expected,KeyPanel.NUMBERS));
+  assertFalse(NumberPhrases.active("*"));assertFalse(NumberPhrases.active("#"));
+  for(String id:new String[]{",","-","%", "."})assertTrue(NumberPhrases.active(id));
+  android.content.SharedPreferences legacy=s.getSharedPreferences("nine-number-phrases",0);
+  legacy.edit().putString("*","oldStar").putString("alias/*","Star").putString("#","oldHash").putString("alias/#","Hash").putString(".","oldDecimal").commit();
+  assertEquals("oldStar",NumberPhrases.value(NumberPhrases.values(s),"%"));
+  assertEquals("Star",NumberPhrases.value(NumberPhrases.aliases(s),"%"));
+  assertEquals("oldHash",NumberPhrases.value(NumberPhrases.values(s),"-"));
+  assertEquals("Hash",NumberPhrases.value(NumberPhrases.aliases(s),"-"));
+  assertEquals("oldDecimal",NumberPhrases.value(NumberPhrases.values(s),"."));
+  String[] imported=NumberPhrases.values(s),importedAliases=NumberPhrases.aliases(s);
+  legacy.edit().clear().commit();
+  assertTrue(NumberPhrases.restore(s,imported,importedAliases));
+  assertArrayEquals(imported,NumberPhrases.values(s));assertArrayEquals(importedAliases,NumberPhrases.aliases(s));
+  legacy.edit().clear().commit();
+  System.out.println("V33.5: exact digit arrangement and legacy shortcut/alias restore OK");
   for(int i=0;i<NumberPhrases.KEYS.length();i++){
    if(!NumberPhrases.active(NumberPhrases.KEYS.substring(i,i+1)))continue;
    FrameLayout key=numberButton(panel,NumberPhrases.KEYS.substring(i,i+1));
@@ -127,7 +144,7 @@ public class AndroidBoardTest{
   s.onStartInputView(s.info,true);layout(root);
   Suggestions.clear(true);
   editor.setText(original);move(s,editor,original.length(),original.length(),false);
-  System.out.println("V30.4: 15 shortcut hints, exact short and long presses, real hold release, settings refresh and stale key protection OK");
+  System.out.println("V30.4: 14 active shortcut hints, exact short and long presses, real hold release, settings refresh and stale key protection OK");
  }
  static void settings(Options options)throws Exception{
   ViewGroup window=options.findViewById(android.R.id.content);
@@ -140,7 +157,7 @@ public class AndroidBoardTest{
   assertFalse(Pulse.keyboardPreview);
   assertEquals(CursorMode.FOLLOW,Pulse.cursorMode);
   LinearLayout heading=(LinearLayout)((LinearLayout)panel.getChildAt(0)).getChildAt(0);
-  assertEquals("V33.4",((TextView)heading.getChildAt(1)).getText().toString());
+  assertEquals("V33.5",((TextView)heading.getChildAt(1)).getText().toString());
   assertTrue(((TextView)heading.getChildAt(1)).getTextSize()<((TextView)heading.getChildAt(0)).getTextSize());
   java.lang.reflect.Field countField=Options.class.getDeclaredField("count"),barField=Options.class.getDeclaredField("capacityBar");
   countField.setAccessible(true);barField.setAccessible(true);
@@ -200,7 +217,7 @@ public class AndroidBoardTest{
   words.getButton(-1).performClick();shadowOf(Looper.getMainLooper()).idle();
   for(String word:NumberPhrases.values(options))assertEquals("",word);
   for(String alias:NumberPhrases.aliases(options))assertEquals("",alias);
-  System.out.println("V30.7: 15 phrase/alias pairs, save, reload, cancel and clear OK");
+  System.out.println("V30.7: 14 active phrase/alias pairs, save, reload, cancel and clear OK");
   Button picker=null;
   for(int j=0;j<panel.getChildCount();j++){
    View v=panel.getChildAt(j);
@@ -877,7 +894,7 @@ public class AndroidBoardTest{
   assertEquals("收起",Bar.current.getChildAt(5).getContentDescription());
   assertTrue(Bar.current.getChildAt(0).getWidth()>0);
   View toggle=board.getChildAt(14); // Side rail, 12 upper keys, ?123, 中En
-  assertEquals("切換英文",toggle.createAccessibilityNodeInfo().getContentDescription());
+  assertEquals("切換英文，長按 Emoji 選擇",toggle.createAccessibilityNodeInfo().getContentDescription());
   assertEquals("ABC",((TextView)((FrameLayout)toggle).getChildAt(0)).getText().toString());
   save(root,"zh");
   for(int index:new int[]{0,1,4,5}){

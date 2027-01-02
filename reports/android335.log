@@ -1,0 +1,103 @@
+----------
+1. WARNING in tests/android/Emoji324Test.java (at line 9)
+	import android.view.inputmethod.*;
+	       ^^^^^^^^^^^^^^^^^^^^^^^^
+The import android.view.inputmethod is never used
+----------
+----------
+2. WARNING in tests/android/Voice330Test.java (at line 3)
+	import android.content.Context;
+	       ^^^^^^^^^^^^^^^^^^^^^^^
+The import android.content.Context is never used
+----------
+3. WARNING in tests/android/Voice330Test.java (at line 5)
+	import android.view.inputmethod.*;
+	       ^^^^^^^^^^^^^^^^^^^^^^^^
+The import android.view.inputmethod is never used
+----------
+4. WARNING in tests/android/Voice330Test.java (at line 12)
+	import static org.robolectric.Shadows.shadowOf;
+	              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+The import org.robolectric.Shadows.shadowOf is never used
+----------
+4 problems (4 warnings)
+JUnit version 4.13.2
+.Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+V32.0: count, percentage and progress refresh from legacy capacity and clear OK
+V30.7: version label and prediction switch default/persistence OK
+V30.7: 15 phrase/alias pairs, save, reload, cancel and clear OK
+V29.5: default, menu selection and persistence OK
+V29.2: tone size range, step buttons, reset and persistence OK
+History through content URI, confirmation, rejected invalid import and settings OK
+Invalid ID 0x00000000.
+V30.7: full backup SAF export, corrupt rejection, cancellation, replace dictionary/history/settings/phrases/aliases/marks and reload OK
+host package=tw.nine.modern
+keyboard 1080x762 toolbar 126
+E.Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+V32.0: count, percentage and progress refresh from legacy capacity and clear OK
+V30.7: version label and prediction switch default/persistence OK
+V30.7: 15 phrase/alias pairs, save, reload, cancel and clear OK
+V29.5: default, menu selection and persistence OK
+V29.2: tone size range, step buttons, reset and persistence OK
+History through content URI, confirmation, rejected invalid import and settings OK
+Invalid ID 0x00000000.
+V30.7: full backup SAF export, corrupt rejection, cancellation, replace dictionary/history/settings/phrases/aliases/marks and reload OK
+host package=tw.nine.modern
+keyboard 1080x762 toolbar 126
+E.Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+V32.0 real dictionary search, font slider, consecutive selections x2 and independent backup OK
+.Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+V32.0 real dictionary search, font slider, consecutive selections x2 and independent backup OK
+.Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+INDEPENDENT ROUND 3 PASS: Android SDK 33 UI toggle persistence+backup, actual composing, corrected label, Enter/Space guard, explicit pick+undo, no wrong-tone learning, stale click, natural typo, protected editors
+.Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+INDEPENDENT ROUND 3 PASS: Android SDK 35 UI toggle persistence+backup, actual composing, corrected label, Enter/Space guard, explicit pick+undo, no wrong-tone learning, stale click, natural typo, protected editors
+.Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+V33.4 SDK 33: 4 shared 15-cell popups, 60 drag selections, editor reorder, projected selection, green feedback, transparent gaps, short/cancel/stale, grapheme validation/deletion, retired question phrase, settings and v4/v5/v6 backup OK
+.Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+V33.4 SDK 35: 4 shared 15-cell popups, 60 drag selections, editor reorder, projected selection, green feedback, transparent gaps, short/cancel/stale, grapheme validation/deletion, retired question phrase, settings and v4/v5/v6 backup OK
+.Invalid ID 0x00000000.
+V33.0: matching number/Zhuyin normal and pressed backgrounds, light/dark, original geometry and boundary hit targets OK
+.Invalid ID 0x00000000.
+V33.0: matching number/Zhuyin normal and pressed backgrounds, light/dark, original geometry and boundary hit targets OK
+.Invalid ID 0x00000000.
+V33.0 direct dictation, resumed connection, duplicate/cancel/moved cursor/wrong field protection, no auto-send, number picker mode OK
+.Invalid ID 0x00000000.
+V33.0 direct dictation, resumed connection, duplicate/cancel/moved cursor/wrong field protection, no auto-send, number picker mode OK
+.Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+V33.3: 280ms no-outline floating drag on both surfaces, expanded 中 key, double space guards, Enter text size, direct rail drag/cancel/autoscroll, 39-grid reorder/sync/reset/backup OK
+.Invalid ID 0x00000000.
+Invalid ID 0x00000000.
+V33.3: 280ms no-outline floating drag on both surfaces, expanded 中 key, double space guards, Enter text size, direct rail drag/cancel/autoscroll, 39-grid reorder/sync/reset/backup OK
+
+Time: 324.512
+There were 2 failures:
+1) keyboard[33](tw.nine.AndroidBoardTest)
+org.junit.ComparisonFailure: expected:<切換英文[]> but was:<切換英文[，長按 Emoji 選擇]>
+	at org.junit.Assert.assertEquals(Assert.java:117)
+	at org.junit.Assert.assertEquals(Assert.java:146)
+	at tw.nine.AndroidBoardTest.keyboard(AndroidBoardTest.java:897)
+	Suppressed: org.robolectric.android.internal.AndroidTestEnvironment$UnExecutedRunnablesException: Main looper has queued unexecuted runnables. This might be the cause of the test failure. You might need a shadowOf(Looper.getMainLooper()).idle() call.
+2) keyboard(tw.nine.AndroidBoardTest)
+org.junit.ComparisonFailure: expected:<切換英文[]> but was:<切換英文[，長按 Emoji 選擇]>
+	at org.junit.Assert.assertEquals(Assert.java:117)
+	at org.junit.Assert.assertEquals(Assert.java:146)
+	at tw.nine.AndroidBoardTest.keyboard(AndroidBoardTest.java:897)
+	Suppressed: org.robolectric.android.internal.AndroidTestEnvironment$UnExecutedRunnablesException: Main looper has queued unexecuted runnables. This might be the cause of the test failure. You might need a shadowOf(Looper.getMainLooper()).idle() call.
+
+FAILURES!!!
+Tests run: 14,  Failures: 2
+

@@ -1,0 +1,21 @@
+----------
+1. WARNING in app/src/main/java/tw/nine/Options.java (at line 94)
+	android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE|
+	                                        ^^^^^^^^^^^^^^^^^^^^^^^^
+The field WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE is deprecated
+----------
+2. WARNING in app/src/main/java/tw/nine/Options.java (at line 149)
+	if(dialog.getWindow()!=null)dialog.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE|
+	                                                                                                        ^^^^^^^^^^^^^^^^^^^^^^^^
+The field WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE is deprecated
+----------
+----------
+3. WARNING in app/src/main/java/tw/nine/Preedit.java (at line 125)
+	private boolean sameOwner(InputConnection c){return sameOwner(c,false);}
+	                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+The method sameOwner(InputConnection) from the type Preedit is never used locally
+----------
+3 problems (3 warnings)
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Signer #1 certificate SHA-256 digest: bf8c41458c613822683b959508238eb2a79bd353daf691a413144a3817a2cc8e

@@ -309,7 +309,7 @@ public final class Options extends Activity {
   headings.addView(heading,-1,-2);
   TextView version=new TextView(this);
   try{version.setText("V"+getPackageManager().getPackageInfo(getPackageName(),0).versionName);}
-  catch(android.content.pm.PackageManager.NameNotFoundException missing){version.setText("V33.4");}
+  catch(android.content.pm.PackageManager.NameNotFoundException missing){version.setText("V33.5");}
   version.setTextSize(12);version.setTextColor(noteColor());
   headings.addView(version,-1,-2);top.addView(headings,new LinearLayout.LayoutParams(0,-2,2));
   button(top,"完成",this::finish);
